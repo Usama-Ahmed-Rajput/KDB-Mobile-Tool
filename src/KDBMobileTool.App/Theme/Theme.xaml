@@ -5,6 +5,8 @@
     <conv:BoolToVisibilityConverter x:Key="BoolToVis" />
     <conv:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True" />
     <conv:NavSectionEqualsConverter x:Key="NavEquals" />
+    <conv:HexToBrushConverter x:Key="HexToBrush" />
+    <conv:BrandSelectionMatchConverter x:Key="BrandSelected" />
 
     <!-- Color Palette: Dark Graphite + Deep Emerald Green -->
     <Color x:Key="BgWindowColor">#0E1114</Color>
@@ -159,17 +161,17 @@
         </Setter>
     </Style>
 
-    <!-- Top Brand Toolbar Button -->
+    <!-- Top Brand Toolbar Button (104px+ with logo, name, hover/active/selected states) -->
     <Style x:Key="BrandToolbarButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="{StaticResource BgCardBrush}" />
+        <Setter Property="Background" Value="#171C22" />
         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource BorderSubtleBrush}" />
+        <Setter Property="BorderBrush" Value="#28313C" />
         <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="MinWidth" Value="62" />
-        <Setter Property="Height" Value="28" />
-        <Setter Property="Padding" Value="6,0,7,0" />
+        <Setter Property="MinWidth" Value="88" />
+        <Setter Property="Height" Value="36" />
+        <Setter Property="Padding" Value="8,0" />
         <Setter Property="Margin" Value="0,0,3,0" />
-        <Setter Property="FontSize" Value="10.5" />
+        <Setter Property="FontSize" Value="11" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
@@ -179,19 +181,41 @@
                             Background="{TemplateBinding Background}"
                             BorderBrush="{TemplateBinding BorderBrush}"
                             BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="3"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            CornerRadius="4">
+                        <Grid>
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center" />
+                            <Border x:Name="SelectedAccentBar"
+                                    Height="2.5"
+                                    VerticalAlignment="Bottom"
+                                    CornerRadius="0,0,3,3"
+                                    Background="{Binding AccentHex, Converter={StaticResource HexToBrush}}"
+                                    Visibility="Collapsed" />
+                        </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource BgElevatedBrush}" />
-                            <Setter TargetName="Root" Property="BorderBrush" Value="{StaticResource AccentGreenBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="#212832" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="#3A4756" />
                             <Setter Property="Foreground" Value="#FFFFFF" />
                         </Trigger>
                         <Trigger Property="IsPressed" Value="True">
-                            <Setter TargetName="Root" Property="Background" Value="{StaticResource AccentGreenMutedBrush}" />
+                            <Setter TargetName="Root" Property="Background" Value="#132B22" />
                         </Trigger>
+                        <DataTrigger Value="True">
+                            <DataTrigger.Binding>
+                                <MultiBinding Converter="{StaticResource BrandSelected}">
+                                    <Binding />
+                                    <Binding Path="DataContext.SelectedBrand" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                    <Binding Path="DataContext.CurrentSection" RelativeSource="{RelativeSource AncestorType=Window}" />
+                                </MultiBinding>
+                            </DataTrigger.Binding>
+                            <Setter TargetName="Root" Property="Background" Value="#202731" />
+                            <Setter TargetName="Root" Property="BorderBrush" Value="{Binding AccentHex, Converter={StaticResource HexToBrush}}" />
+                            <Setter TargetName="SelectedAccentBar" Property="Visibility" Value="Visible" />
+                            <Setter Property="Foreground" Value="#FFFFFF" />
+                        </DataTrigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>

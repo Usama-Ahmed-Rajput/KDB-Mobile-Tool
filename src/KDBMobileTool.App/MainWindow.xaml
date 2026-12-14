@@ -7,10 +7,10 @@
         xmlns:views="clr-namespace:KDBMobileTool.App.Views"
         Title="KDB MOBILE TOOL"
         Icon="pack://application:,,,/Assets/kdb_logo.ico"
-        Width="1300"
-        Height="760"
-        MinWidth="1024"
-        MinHeight="640"
+        Width="1240"
+        Height="680"
+        MinWidth="960"
+        MinHeight="600"
         WindowStyle="None"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
@@ -176,10 +176,10 @@
                 </Grid>
             </Border>
 
-            <!-- 2. Manufacturer Toolbar with Visual Monogram Badges -->
+            <!-- 2. Manufacturer Toolbar with Brand Logos & Accent Colors -->
             <Border Grid.Row="1" Background="{StaticResource BgSurfaceBrush}"
                     BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
-                    Padding="10,5">
+                    Padding="10,6">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <ItemsControl ItemsSource="{Binding Brands}">
                         <ItemsControl.ItemsPanel>
@@ -194,13 +194,11 @@
                                         CommandParameter="{Binding}"
                                         ToolTip="{Binding TargetPlatform}">
                                     <StackPanel Orientation="Horizontal">
-                                        <Border Background="{StaticResource AccentGreenMutedBrush}"
-                                                BorderBrush="{StaticResource AccentGreenBrush}"
-                                                BorderThickness="1" CornerRadius="2"
-                                                Padding="4,1" Margin="0,0,6,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding ShortCode}" FontSize="9.5" FontWeight="Bold"
-                                                       Foreground="{StaticResource StatusOkBrush}" />
-                                        </Border>
+                                        <Viewbox Height="15" MaxWidth="28" Stretch="Uniform"
+                                                 Margin="0,0,6,0" VerticalAlignment="Center">
+                                            <Path Data="{Binding LogoPathData}"
+                                                  Fill="{Binding AccentHex, Converter={StaticResource HexToBrush}}" />
+                                        </Viewbox>
                                         <TextBlock Text="{Binding DisplayName}" VerticalAlignment="Center"
                                                    Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" />
                                     </StackPanel>
@@ -331,22 +329,27 @@
                         </Grid.RowDefinitions>
 
                         <!-- Selected Manufacturer & Module -->
-                        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="10,8" Margin="0,0,0,8">
+                        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="10,9" Margin="0,0,0,8"
+                                BorderBrush="{Binding SelectedBrand.AccentHex, Converter={StaticResource HexToBrush}}">
                             <StackPanel>
                                 <TextBlock Text="MANUFACTURER &amp; MODULE" FontSize="9.5" FontWeight="SemiBold"
-                                           Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
+                                           Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,5" />
                                 <StackPanel Orientation="Horizontal">
-                                    <Border Background="{StaticResource AccentGreenMutedBrush}" BorderBrush="{StaticResource AccentGreenBrush}"
-                                            BorderThickness="1" CornerRadius="2" Padding="5,1" Margin="0,0,6,0">
-                                        <TextBlock Text="{Binding SelectedBrand.ShortCode}" FontSize="9.5" FontWeight="Bold"
-                                                   Foreground="{StaticResource StatusOkBrush}" />
+                                    <Border Background="#11151A" CornerRadius="3" Width="22" Height="22"
+                                            Margin="0,0,7,0" VerticalAlignment="Center">
+                                        <Viewbox Width="15" Height="15" Stretch="Uniform">
+                                            <Path Data="{Binding SelectedBrand.LogoPathData}"
+                                                  Fill="{Binding SelectedBrand.AccentHex, Converter={StaticResource HexToBrush}}" />
+                                        </Viewbox>
                                     </Border>
-                                    <TextBlock Text="{Binding SelectedBrand.DisplayName}" FontSize="12.5" FontWeight="SemiBold" />
-                                    <TextBlock Text="{Binding ActiveModuleTitle, StringFormat= • {0}}" FontSize="12"
-                                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding SelectedBrand.DisplayName}" FontSize="12.5" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding ActiveModuleTitle, StringFormat= • {0}}" FontSize="11.5"
+                                               Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
                                 <TextBlock Text="{Binding ActiveModuleStatus}" FontSize="10.5"
-                                           Foreground="{StaticResource StatusWarnBrush}" Margin="0,3,0,0" />
+                                           Foreground="{StaticResource StatusWarnBrush}" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
 

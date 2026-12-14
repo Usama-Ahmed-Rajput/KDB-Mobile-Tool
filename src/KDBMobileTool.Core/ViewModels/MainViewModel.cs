@@ -38,7 +38,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string _activeModuleTitle = "Device Overview";
 
     [ObservableProperty]
-    private string _activeModuleStatus = "Active (Phase 1.2)";
+    private string _activeModuleStatus = "Active (Phase 1.4)";
 
     [ObservableProperty]
     private string _activeModuleDescription = "Real-time mobile USB detection and workstation readiness.";
@@ -130,7 +130,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case NavigationSection.Dashboard:
                 CurrentViewModel = DashboardViewModel;
                 ActiveModuleTitle = "Dashboard";
-                ActiveModuleStatus = "Active (Phase 1.2)";
+                ActiveModuleStatus = "Active (Phase 1.4)";
                 ActiveModuleDescription = "Compact mobile device overview, USB monitoring status, and recent logs.";
                 break;
             case NavigationSection.Adb:

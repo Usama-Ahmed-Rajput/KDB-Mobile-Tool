@@ -21,10 +21,14 @@
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal">
-                    <Border Background="{StaticResource AccentGreenMutedBrush}" BorderBrush="{StaticResource AccentGreenBrush}"
-                            BorderThickness="1" CornerRadius="3" Padding="8,4" Margin="0,0,10,0" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SelectedBrand.ShortCode}" FontSize="12" FontWeight="Bold"
-                                   Foreground="{StaticResource StatusOkBrush}" />
+                    <Border Background="#11151A"
+                            BorderBrush="{Binding SelectedBrand.AccentHex, Converter={StaticResource HexToBrush}}"
+                            BorderThickness="1" CornerRadius="4" Width="36" Height="36"
+                            Margin="0,0,10,0" VerticalAlignment="Center">
+                        <Viewbox Width="24" Height="24" Stretch="Uniform">
+                            <Path Data="{Binding SelectedBrand.LogoPathData}"
+                                  Fill="{Binding SelectedBrand.AccentHex, Converter={StaticResource HexToBrush}}" />
+                        </Viewbox>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock Text="{Binding SelectedBrand.DisplayName, StringFormat={}{0} Servicing Workspace}"
