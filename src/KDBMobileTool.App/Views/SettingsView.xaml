@@ -1,0 +1,69 @@
+<UserControl x:Class="KDBMobileTool.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KDBMobileTool.Core.ViewModels;assembly=KDBMobileTool.Core"
+             d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="24" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock Text="Application appearance, USB detection behavior, and diagnostics storage"
+                       Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,18" />
+
+            <!-- Device Detection Settings -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="USB Device Detection" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <CheckBox IsChecked="{Binding AutoRefreshOnUsbChange}"
+                              Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"
+                              Content="Automatically refresh device list when USB devices connect or disconnect" />
+                    <CheckBox IsChecked="{Binding IncludeGenericUsbControllers}"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              Content="Include generic USB hubs and host controllers in Device Manager" />
+                </StackPanel>
+            </Border>
+
+            <!-- Theme & Version Information -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+                <StackPanel>
+                    <TextBlock Text="Appearance &amp; Version" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Theme" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ThemeName}" />
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Accent" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding AccentName}" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Application Version" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ApplicationVersion}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Log Directory -->
+            <Border Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="Diagnostics &amp; Logs" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
+                    <TextBlock Text="Log Directory" Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding LogDirectory}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

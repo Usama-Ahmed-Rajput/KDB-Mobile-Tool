@@ -1,0 +1,50 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{926B3752-E0C2-4623-9CEC-C40353AEB26D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KDBMobileTool.Core", "src\KDBMobileTool.Core\KDBMobileTool.Core.csproj", "{6B091059-2FF1-470D-8AD7-7C971C621431}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KDBMobileTool.Infrastructure", "src\KDBMobileTool.Infrastructure\KDBMobileTool.Infrastructure.csproj", "{74E0DD21-907E-4884-869C-F4304DAC982D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KDBMobileTool.App", "src\KDBMobileTool.App\KDBMobileTool.App.csproj", "{A32C3FDC-A38E-4C62-B5DF-EABA18CB36E4}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{855B9957-5FE8-4C0C-86B7-9AF31C8169D3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "KDBMobileTool.Tests", "tests\KDBMobileTool.Tests\KDBMobileTool.Tests.csproj", "{42AB65D3-F75E-4216-9E2A-F52CE5E3DABE}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6B091059-2FF1-470D-8AD7-7C971C621431}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6B091059-2FF1-470D-8AD7-7C971C621431}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6B091059-2FF1-470D-8AD7-7C971C621431}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6B091059-2FF1-470D-8AD7-7C971C621431}.Release|Any CPU.Build.0 = Release|Any CPU
+		{74E0DD21-907E-4884-869C-F4304DAC982D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{74E0DD21-907E-4884-869C-F4304DAC982D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{74E0DD21-907E-4884-869C-F4304DAC982D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{74E0DD21-907E-4884-869C-F4304DAC982D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A32C3FDC-A38E-4C62-B5DF-EABA18CB36E4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A32C3FDC-A38E-4C62-B5DF-EABA18CB36E4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A32C3FDC-A38E-4C62-B5DF-EABA18CB36E4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A32C3FDC-A38E-4C62-B5DF-EABA18CB36E4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{42AB65D3-F75E-4216-9E2A-F52CE5E3DABE}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{42AB65D3-F75E-4216-9E2A-F52CE5E3DABE}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{42AB65D3-F75E-4216-9E2A-F52CE5E3DABE}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{42AB65D3-F75E-4216-9E2A-F52CE5E3DABE}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6B091059-2FF1-470D-8AD7-7C971C621431} = {926B3752-E0C2-4623-9CEC-C40353AEB26D}
+		{74E0DD21-907E-4884-869C-F4304DAC982D} = {926B3752-E0C2-4623-9CEC-C40353AEB26D}
+		{A32C3FDC-A38E-4C62-B5DF-EABA18CB36E4} = {926B3752-E0C2-4623-9CEC-C40353AEB26D}
+		{42AB65D3-F75E-4216-9E2A-F52CE5E3DABE} = {855B9957-5FE8-4C0C-86B7-9AF31C8169D3}
+	EndGlobalSection
+EndGlobal

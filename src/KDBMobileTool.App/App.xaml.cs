@@ -1,0 +1,70 @@
+using System.Windows;
+using System.Windows.Threading;
+using KDBMobileTool.App.Services;
+using KDBMobileTool.Core.Interfaces;
+using KDBMobileTool.Core.Services;
+using KDBMobileTool.Core.ViewModels;
+using KDBMobileTool.Infrastructure.Logging;
+using KDBMobileTool.Infrastructure.Services;
+using KDBMobileTool.Infrastructure.Usb;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace KDBMobileTool.App;
+
+public partial class App : Application
+{
+    private ServiceProvider? _serviceProvider;
+    private IAppLogger? _logger;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        var services = new ServiceCollection();
+        ConfigureServices(services);
+        _serviceProvider = services.BuildServiceProvider();
+
+        _logger = _serviceProvider.GetRequiredService<IAppLogger>();
+        _logger.LogInfo("App", "Application startup.");
+
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnCurrentDomainUnhandledException;
+
+        var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+        mainWindow.Show();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _logger?.LogInfo("App", "Application shutdown.");
+        _serviceProvider?.Dispose();
+        base.OnExit(e);
+    }
+
+    private static void ConfigureServices(IServiceCollection services)
+    {
+        services.AddSingleton<IAppLogger>(_ => new FileAppLogger());
+        services.AddSingleton<ISettingsService, AppSettingsService>();
+        services.AddSingleton<IDispatcherService, WpfDispatcherService>();
+        services.AddSingleton<IUsbDeviceDetector, WindowsUsbDeviceDetector>();
+        services.AddSingleton<IDeviceManagerService, DeviceManagerService>();
+        services.AddSingleton<IAdbService, StubAdbService>();
+        services.AddSingleton<IFastbootService, StubFastbootService>();
+
+        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<MainWindow>();
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        _logger?.LogError("App", "Unhandled UI dispatcher exception.", e.Exception);
+    }
+
+    private void OnCurrentDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception ex)
+        {
+            _logger?.LogError("App", "Unhandled AppDomain exception.", ex);
+        }
+    }
+}

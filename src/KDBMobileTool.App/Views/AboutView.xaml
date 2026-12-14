@@ -1,0 +1,51 @@
+<UserControl x:Class="KDBMobileTool.App.Views.AboutView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KDBMobileTool.Core.ViewModels;assembly=KDBMobileTool.Core"
+             d:DataContext="{d:DesignInstance Type=vm:AboutViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <StackPanel Margin="24" MaxWidth="720" HorizontalAlignment="Left">
+        <TextBlock Text="About" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,18" />
+
+        <Border Style="{StaticResource CardBorderStyle}">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                    <Border Background="{StaticResource AccentGreenBrush}" CornerRadius="5" Width="38" Height="38"
+                            Margin="0,0,12,0">
+                        <TextBlock Text="KDB" FontWeight="Bold" FontSize="13" Foreground="#FFFFFF"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding ProductName}" FontSize="18" FontWeight="Bold" />
+                        <TextBlock Text="{Binding PhaseScope}" Style="{StaticResource MutedLabelStyle}" />
+                    </StackPanel>
+                </StackPanel>
+
+                <TextBlock Text="{Binding Description}" TextWrapping="Wrap" LineHeight="20"
+                           Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,16" />
+
+                <Border BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,1,0,0" Padding="0,12,0,0">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="160" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="8" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Version" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding Version}" FontWeight="SemiBold" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Developer / Brand" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding BrandName}" FontWeight="SemiBold" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
