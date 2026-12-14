@@ -28,6 +28,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         _includeGenericUsbControllers = settingsService.Current.IncludeGenericUsbControllers;
     }
 
+    public string ProductName => _settingsService.Current.ProductName;
+    public string OwnerName => _settingsService.Current.OwnerName;
     public string ThemeName => _settingsService.Current.ThemeName;
     public string AccentName => _settingsService.Current.AccentName;
     public string ApplicationVersion => _settingsService.Current.Version;
@@ -69,11 +71,13 @@ public sealed class AboutViewModel
     {
         ProductName = settingsService.Current.ProductName;
         BrandName = settingsService.Current.BrandName;
+        OwnerName = settingsService.Current.OwnerName;
         Version = settingsService.Current.Version;
     }
 
     public string ProductName { get; }
     public string BrandName { get; }
+    public string OwnerName { get; }
     public string Version { get; }
     public string Description =>
         "Commercial-grade Windows desktop servicing foundation for mobile technicians. " +

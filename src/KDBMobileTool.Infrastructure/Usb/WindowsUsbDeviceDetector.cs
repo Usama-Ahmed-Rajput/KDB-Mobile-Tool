@@ -45,7 +45,7 @@ public sealed class WindowsUsbDeviceDetector : IUsbDeviceDetector
             var query = new SelectQuery(
                 "Win32_PnPEntity",
                 "PNPDeviceID LIKE 'USB%'",
-                ["Name", "Description", "Manufacturer", "HardwareID", "PNPDeviceID", "PNPClass", "Service", "Status"]);
+                ["Name", "Description", "Manufacturer", "HardwareID", "CompatibleID", "PNPDeviceID", "PNPClass", "Service", "Status"]);
 
             using var searcher = new ManagementObjectSearcher(query);
             using var collection = searcher.Get();
@@ -180,8 +180,10 @@ public sealed class WindowsUsbDeviceDetector : IUsbDeviceDetector
         }
 
         var rawName = obj["Name"]?.ToString() ?? obj["Description"]?.ToString();
+        var rawDescription = obj["Description"]?.ToString();
         var manufacturer = obj["Manufacturer"]?.ToString();
-        var hardwareId = ExtractFirstHardwareId(obj["HardwareID"]);
+        var hardwareId = ExtractFirstString(obj["HardwareID"]);
+        var compatibleIds = ExtractStringArray(obj["CompatibleID"]);
         var pnpClass = obj["PNPClass"]?.ToString();
         var service = obj["Service"]?.ToString();
         var rawStatus = obj["Status"]?.ToString();
@@ -196,8 +198,10 @@ public sealed class WindowsUsbDeviceDetector : IUsbDeviceDetector
         {
             DeviceId = deviceId,
             Name = UsbIdParser.NormalizeOrUnknown(rawName),
+            Description = UsbIdParser.NormalizeOrUnknown(rawDescription),
             Manufacturer = UsbIdParser.NormalizeOrUnknown(manufacturer),
             HardwareId = UsbIdParser.NormalizeOrUnknown(hardwareId),
+            CompatibleIds = compatibleIds,
             PnpClass = UsbIdParser.NormalizeOrUnknown(pnpClass),
             Service = UsbIdParser.NormalizeOrUnknown(service),
             VendorId = vid,
@@ -208,14 +212,25 @@ public sealed class WindowsUsbDeviceDetector : IUsbDeviceDetector
         };
     }
 
-    private static string? ExtractFirstHardwareId(object? hardwareIdObj)
+    private static string? ExtractFirstString(object? value)
     {
-        if (hardwareIdObj is string[] array && array.Length > 0)
+        if (value is string[] array && array.Length > 0)
         {
             return array[0];
         }
 
-        return hardwareIdObj?.ToString();
+        return value?.ToString();
+    }
+
+    private static IReadOnlyList<string> ExtractStringArray(object? value)
+    {
+        if (value is string[] array && array.Length > 0)
+        {
+            return array.Where(s => !string.IsNullOrWhiteSpace(s)).ToArray();
+        }
+
+        var single = value?.ToString();
+        return string.IsNullOrWhiteSpace(single) ? Array.Empty<string>() : [single];
     }
 
     private static DeviceStatus MapStatus(string? wmiStatus)

@@ -1,0 +1,58 @@
+<UserControl x:Class="KDBMobileTool.App.Views.DriversView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KDBMobileTool.Core.ViewModels;assembly=KDBMobileTool.Core"
+             d:DataContext="{d:DesignInstance Type=vm:DriversViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="16,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="USB Driver Inspector" FontSize="17" FontWeight="SemiBold" />
+                <TextBlock Text="Windows driver services reported for currently connected mobile servicing interfaces."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,0" />
+            </StackPanel>
+            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}"
+                    Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center" />
+        </Grid>
+
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}"
+                Visibility="{Binding HasMobileDrivers, Converter={StaticResource InverseBoolToVis}}">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
+                <TextBlock Text="No Mobile Device Drivers Active" FontSize="14" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Connect a supported Android or Apple device to inspect its bound Windows USB driver service (e.g., android_winusb, dg_ssudbus, USBAAPL64, WUDFRd)."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,0"
+                           TextWrapping="Wrap" TextAlignment="Center" />
+            </StackPanel>
+        </Border>
+
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="0"
+                Visibility="{Binding HasMobileDrivers, Converter={StaticResource BoolToVis}}">
+            <DataGrid ItemsSource="{Binding MobileDrivers}" AutoGenerateColumns="False" IsReadOnly="True"
+                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                      Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
+                      BorderThickness="0" RowBackground="{StaticResource BgCardBrush}"
+                      AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                      HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="1.4*" />
+                    <DataGridTextColumn Header="Interface" Binding="{Binding InterfaceClassification}" Width="1.1*" />
+                    <DataGridTextColumn Header="Windows Service" Binding="{Binding Service}" Width="0.9*" />
+                    <DataGridTextColumn Header="PnP Class" Binding="{Binding PnpClass}" Width="0.9*" />
+                    <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.0*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+    </Grid>
+</UserControl>

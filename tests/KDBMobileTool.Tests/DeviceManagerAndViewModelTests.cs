@@ -19,13 +19,23 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         }
     }
 
+    private static DeviceManagerService CreateService(FakeUsbDeviceDetector detector, FileAppLogger logger) =>
+        new(detector, new MobileDeviceClassifier(), new FakeSettingsService(), logger);
+
     [Fact]
-    public async Task DeviceManagerViewModel_HandlesEmptyState_WhenNoDevicesDetected()
+    public async Task DeviceManagerViewModel_HandlesEmptyState_WhenNoMobileDeviceConnected()
     {
         var logger = new FileAppLogger(_tempLogDir);
         var detector = new FakeUsbDeviceDetector();
-        using var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        using var service = CreateService(detector, logger);
         using var vm = new DeviceManagerViewModel(service, new FakeDispatcherService());
+        using var dashboard = new DashboardViewModel(
+            service,
+            new StubAdbService(),
+            new StubFastbootService(),
+            logger,
+            new FakeDispatcherService(),
+            _ => { });
 
         await service.RefreshAsync();
 
@@ -33,6 +43,61 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         Assert.False(vm.HasDevices);
         Assert.False(vm.HasError);
         Assert.True(vm.IsEmpty);
+        Assert.Equal("No Mobile Device Connected", dashboard.UsbConnectionStatus);
+        Assert.Equal(0, dashboard.ConnectedDeviceCount);
+    }
+
+    [Fact]
+    public async Task NonMobileHardware_IsExcludedFromDefaultMobileList_EvenWhenPresent()
+    {
+        var logger = new FileAppLogger(_tempLogDir);
+        var detector = new FakeUsbDeviceDetector
+        {
+            EnumerateHandler = (_, _) => Task.FromResult<IReadOnlyList<UsbDeviceInfo>>(
+            [
+                new UsbDeviceInfo
+                {
+                    DeviceId = @"USB\VID_046D&PID_C077\MOUSE01",
+                    Name = "USB Optical Mouse",
+                    PnpClass = "Mouse",
+                    Service = "mouhid"
+                },
+                new UsbDeviceInfo
+                {
+                    DeviceId = @"USB\VID_04F2&PID_B6D9\CAM01",
+                    Name = "Integrated Camera",
+                    PnpClass = "Camera",
+                    Service = "usbvideo"
+                },
+                new UsbDeviceInfo
+                {
+                    DeviceId = @"USB\VID_8087&PID_0029\BT01",
+                    Name = "Intel(R) Wireless Bluetooth(R)",
+                    PnpClass = "Bluetooth",
+                    Service = "BTHUSB"
+                },
+                new UsbDeviceInfo
+                {
+                    DeviceId = @"USB\ROOT_HUB30\4&1A2B3C&0",
+                    Name = "USB Root Hub (USB 3.0)",
+                    PnpClass = "USB",
+                    Service = "usbhub3"
+                }
+            ])
+        };
+
+        using var service = CreateService(detector, logger);
+        using var vm = new DeviceManagerViewModel(service, new FakeDispatcherService());
+
+        await service.RefreshAsync();
+
+        Assert.Empty(service.ConnectedDevices);
+        Assert.Empty(vm.Devices);
+        Assert.True(vm.IsEmpty);
+        Assert.Equal(4, service.AllUsbDevices.Count);
+
+        vm.ShowAllUsbHardware = true;
+        Assert.Equal(4, vm.Devices.Count);
     }
 
     [Fact]
@@ -43,7 +108,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         {
             EnumerateHandler = (_, _) => throw new InvalidOperationException("WMI service unavailable")
         };
-        using var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        using var service = CreateService(detector, logger);
         using var vm = new DeviceManagerViewModel(service, new FakeDispatcherService());
 
         await service.RefreshAsync();
@@ -55,11 +120,11 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
     }
 
     [Fact]
-    public async Task UsbArrivalAndRemovalEvents_UpdateViewModelsAndConnectionStatus()
+    public async Task UsbArrivalAndRemovalEvents_UpdateViewModelsForMultipleMobileDevices()
     {
         var logger = new FileAppLogger(_tempLogDir);
         var detector = new FakeUsbDeviceDetector();
-        using var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        using var service = CreateService(detector, logger);
         using var mainVm = new MainViewModel(
             service,
             new StubAdbService(),
@@ -70,19 +135,20 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
 
         await mainVm.InitializeAsync();
         Assert.False(mainVm.IsDeviceConnected);
-        Assert.Equal("No USB Devices", mainVm.ConnectionStatusText);
+        Assert.Equal("No Mobile Device", mainVm.ConnectionStatusText);
 
-        var device1 = new UsbDeviceInfo
+        var androidDevice = new UsbDeviceInfo
         {
             DeviceId = @"USB\VID_18D1&PID_4EE7\SERIAL001",
             Name = "Android Composite ADB Interface",
             Manufacturer = "Google Inc.",
             HardwareId = @"USB\VID_18D1&PID_4EE7",
+            PnpClass = "AndroidUsbDeviceClass",
             VendorId = "18D1",
             ProductId = "4EE7"
         };
 
-        var device2 = new UsbDeviceInfo
+        var appleDevice = new UsbDeviceInfo
         {
             DeviceId = @"USB\VID_05AC&PID_12A8\SERIAL002",
             Name = "Apple Mobile Device USB Driver",
@@ -92,18 +158,18 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
             ProductId = "12A8"
         };
 
-        detector.SimulateArrival(device1);
-        detector.SimulateArrival(device2);
+        detector.SimulateArrival(androidDevice);
+        detector.SimulateArrival(appleDevice);
 
         Assert.Equal(2, mainVm.DeviceManagerViewModel.Devices.Count);
         Assert.True(mainVm.IsDeviceConnected);
-        Assert.Equal("2 USB Devices", mainVm.ConnectionStatusText);
+        Assert.Equal("2 Mobile Devices", mainVm.ConnectionStatusText);
 
-        detector.SimulateRemoval(device1.DeviceId);
+        detector.SimulateRemoval(androidDevice.DeviceId);
 
         Assert.Single(mainVm.DeviceManagerViewModel.Devices);
-        Assert.Equal("1 USB Device", mainVm.ConnectionStatusText);
-        Assert.Equal(device2.DeviceId, mainVm.DeviceManagerViewModel.Devices[0].DeviceId);
+        Assert.Equal("1 Mobile Device", mainVm.ConnectionStatusText);
+        Assert.Equal(appleDevice.DeviceId, mainVm.DeviceManagerViewModel.Devices[0].DeviceId);
     }
 
     [Fact]
@@ -116,8 +182,11 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
 
         var device = new UsbDeviceInfo
         {
-            DeviceId = @"USB\VID_1234&PID_5678\INST1",
-            Name = "Test USB Device"
+            DeviceId = @"USB\VID_18D1&PID_4EE7\INST1",
+            Name = "Android ADB Interface",
+            PnpClass = "AndroidUsbDeviceClass",
+            VendorId = "18D1",
+            ProductId = "4EE7"
         };
 
         detector.EnumerateHandler = async (_, ct) =>
@@ -127,7 +196,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
             return [device];
         };
 
-        using var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        using var service = CreateService(detector, logger);
         var refreshTask = service.RefreshAsync();
 
         await scanStarted.Task;
@@ -144,7 +213,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
     {
         var logger = new FileAppLogger(_tempLogDir);
         var detector = new FakeUsbDeviceDetector();
-        using var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        using var service = CreateService(detector, logger);
         using var mainVm = new MainViewModel(
             service,
             new StubAdbService(),
@@ -168,9 +237,59 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         Assert.Equal(NavigationSection.Settings, mainVm.CurrentSection);
         Assert.IsType<SettingsViewModel>(mainVm.CurrentViewModel);
 
+        mainVm.NavigateCommand.Execute(NavigationSection.Adb);
+        Assert.Equal(NavigationSection.Adb, mainVm.CurrentSection);
+        var adbVm = Assert.IsType<ProtocolWorkspaceViewModel>(mainVm.CurrentViewModel);
+        Assert.False(adbVm.IsProtocolEnabled);
+
+        mainVm.NavigateCommand.Execute(NavigationSection.Fastboot);
+        Assert.Equal(NavigationSection.Fastboot, mainVm.CurrentSection);
+        var fastbootVm = Assert.IsType<ProtocolWorkspaceViewModel>(mainVm.CurrentViewModel);
+        Assert.False(fastbootVm.IsProtocolEnabled);
+
+        mainVm.NavigateCommand.Execute(NavigationSection.Configuration);
+        Assert.Equal(NavigationSection.Configuration, mainVm.CurrentSection);
+        Assert.IsType<ConfigurationViewModel>(mainVm.CurrentViewModel);
+
+        mainVm.NavigateCommand.Execute(NavigationSection.Drivers);
+        Assert.Equal(NavigationSection.Drivers, mainVm.CurrentSection);
+        Assert.IsType<DriversViewModel>(mainVm.CurrentViewModel);
+
         mainVm.NavigateCommand.Execute(NavigationSection.About);
         Assert.Equal(NavigationSection.About, mainVm.CurrentSection);
         Assert.IsType<AboutViewModel>(mainVm.CurrentViewModel);
+        Assert.Equal("Usama Ahmed Rajput", mainVm.AboutViewModel.OwnerName);
+    }
+
+    [Fact]
+    public void BrandToolbar_ContainsAll13Brands_AndNavigatesToFuturePhaseWorkspace()
+    {
+        var logger = new FileAppLogger(_tempLogDir);
+        var detector = new FakeUsbDeviceDetector();
+        using var service = CreateService(detector, logger);
+        using var mainVm = new MainViewModel(
+            service,
+            new StubAdbService(),
+            new StubFastbootService(),
+            new FakeSettingsService(),
+            new FakeDispatcherService(),
+            logger);
+
+        Assert.Equal(13, mainVm.Brands.Count);
+        Assert.Contains(mainVm.Brands, b => b.DisplayName == "Xiaomi");
+        Assert.Contains(mainVm.Brands, b => b.DisplayName == "Samsung");
+        Assert.Contains(mainVm.Brands, b => b.DisplayName == "Apple");
+        Assert.Contains(mainVm.Brands, b => b.DisplayName == "Universal");
+
+        var samsung = mainVm.Brands.First(b => b.DisplayName == "Samsung");
+        mainVm.SelectBrandCommand.Execute(samsung);
+
+        Assert.Equal(NavigationSection.BrandWorkspace, mainVm.CurrentSection);
+        Assert.Equal("Samsung", mainVm.SelectedBrand.DisplayName);
+        Assert.Equal("SM", mainVm.SelectedBrand.ShortCode);
+        Assert.Contains("Unavailable", mainVm.ActiveModuleStatus);
+        var brandVm = Assert.IsType<BrandWorkspaceViewModel>(mainVm.CurrentViewModel);
+        Assert.False(brandVm.IsServicingEnabled);
     }
 
     [Fact]
@@ -213,13 +332,16 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
     {
         var logger = new FileAppLogger(_tempLogDir);
         var detector = new FakeUsbDeviceDetector();
-        using var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        using var service = CreateService(detector, logger);
         service.StartMonitoring();
 
         var device = new UsbDeviceInfo
         {
             DeviceId = @"USB\VID_18D1&PID_4EE7\DUP01",
-            Name = "Composite USB Device"
+            Name = "Android Composite ADB Interface",
+            PnpClass = "AndroidUsbDeviceClass",
+            VendorId = "18D1",
+            ProductId = "4EE7"
         };
 
         detector.SimulateArrival(device);
@@ -233,7 +355,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
     {
         var logger = new FileAppLogger(_tempLogDir);
         var detector = new FakeUsbDeviceDetector();
-        var service = new DeviceManagerService(detector, new FakeSettingsService(), logger);
+        var service = CreateService(detector, logger);
 
         service.StartMonitoring();
         Assert.True(detector.IsMonitoring);
@@ -248,5 +370,31 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         Assert.Contains("Phase 2", adb.State);
         Assert.False(fastboot.IsConfigured);
         Assert.Contains("Phase 2", fastboot.State);
+    }
+
+    [Fact]
+    public void WindowStateCoordinator_HandlesMinimizeMaximizeRestoreAndClose()
+    {
+        var host = new FakeAppWindowHost();
+        var coordinator = new WindowStateCoordinator(host);
+
+        coordinator.ToggleMaximizeRestore();
+        Assert.Equal(AppWindowState.Maximized, host.CurrentState);
+
+        coordinator.ToggleMaximizeRestore();
+        Assert.Equal(AppWindowState.Normal, host.CurrentState);
+
+        coordinator.Minimize();
+        Assert.Equal(AppWindowState.Minimized, host.CurrentState);
+
+        coordinator.Close();
+        Assert.True(host.IsClosed);
+    }
+
+    private sealed class FakeAppWindowHost : IAppWindowHost
+    {
+        public AppWindowState CurrentState { get; set; } = AppWindowState.Normal;
+        public bool IsClosed { get; private set; }
+        public void CloseWindow() => IsClosed = true;
     }
 }

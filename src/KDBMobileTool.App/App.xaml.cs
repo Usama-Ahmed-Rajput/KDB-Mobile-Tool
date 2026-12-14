@@ -16,22 +16,29 @@ public partial class App : Application
     private ServiceProvider? _serviceProvider;
     private IAppLogger? _logger;
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        var splash = new StartupWindow();
+        splash.Show();
 
         var services = new ServiceCollection();
         ConfigureServices(services);
         _serviceProvider = services.BuildServiceProvider();
 
         _logger = _serviceProvider.GetRequiredService<IAppLogger>();
-        _logger.LogInfo("App", "Application startup.");
+        _logger.LogInfo("App", "Application startup (KDB MOBILE TOOL v1.0.2).");
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
         AppDomain.CurrentDomain.UnhandledException += OnCurrentDomainUnhandledException;
 
+        await Task.Delay(750);
+
         var mainWindow = _serviceProvider.GetRequiredService<MainWindow>();
+        MainWindow = mainWindow;
         mainWindow.Show();
+        splash.Close();
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -46,7 +53,9 @@ public partial class App : Application
         services.AddSingleton<IAppLogger>(_ => new FileAppLogger());
         services.AddSingleton<ISettingsService, AppSettingsService>();
         services.AddSingleton<IDispatcherService, WpfDispatcherService>();
+        services.AddSingleton<IFilePickerService, Win32FilePickerService>();
         services.AddSingleton<IUsbDeviceDetector, WindowsUsbDeviceDetector>();
+        services.AddSingleton<IMobileDeviceClassifier, MobileDeviceClassifier>();
         services.AddSingleton<IDeviceManagerService, DeviceManagerService>();
         services.AddSingleton<IAdbService, StubAdbService>();
         services.AddSingleton<IFastbootService, StubFastbootService>();

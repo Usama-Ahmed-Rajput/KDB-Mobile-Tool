@@ -137,12 +137,12 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         else if (HasDevices)
         {
             UsbConnectionStatus = devices.Count == 1
-                ? "1 USB Device Connected"
-                : $"{devices.Count} USB Devices Connected";
+                ? "1 Mobile Device Connected"
+                : $"{devices.Count} Mobile Devices Connected";
         }
         else
         {
-            UsbConnectionStatus = "No USB Devices Connected";
+            UsbConnectionStatus = "No Mobile Device Connected";
         }
     }
 

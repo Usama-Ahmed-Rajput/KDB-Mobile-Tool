@@ -29,9 +29,10 @@ public sealed class AppSettings
 {
     public string ProductName { get; init; } = "KDB MOBILE TOOL";
     public string BrandName { get; init; } = "KDB";
-    public string Version { get; init; } = "1.0.0-phase1";
-    public string ThemeName { get; init; } = "Dark Charcoal";
-    public string AccentName { get; init; } = "Forest Green (#2E7D5B)";
+    public string OwnerName { get; init; } = "Usama Ahmed Rajput";
+    public string Version { get; init; } = "1.0.2";
+    public string ThemeName { get; init; } = "Dark Graphite";
+    public string AccentName { get; init; } = "Deep Emerald Green (#1E6F50)";
     public bool AutoRefreshOnUsbChange { get; set; } = true;
     public bool IncludeGenericUsbControllers { get; set; } = false;
     public string LogDirectory { get; init; } = string.Empty;

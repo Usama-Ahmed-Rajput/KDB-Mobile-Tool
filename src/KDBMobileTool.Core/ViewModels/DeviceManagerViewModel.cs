@@ -31,6 +31,12 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
     private string? _errorMessage;
 
     [ObservableProperty]
+    private bool _showAllUsbHardware;
+
+    [ObservableProperty]
+    private string _modeLabel = "Mobile Servicing Devices";
+
+    [ObservableProperty]
     private string _lastRefreshedDisplay = "Not yet scanned";
 
     public DeviceManagerViewModel(
@@ -75,10 +81,18 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
             UpdateEmptyState();
         });
 
+    partial void OnShowAllUsbHardwareChanged(bool value)
+    {
+        ModeLabel = value ? "All USB Hardware (Advanced Diagnostics)" : "Mobile Servicing Devices";
+        SyncFromService();
+    }
+
     private void SyncFromService()
     {
         var previousSelectedId = SelectedDevice?.DeviceId;
-        var currentDevices = _deviceManager.ConnectedDevices;
+        var currentDevices = ShowAllUsbHardware
+            ? _deviceManager.AllUsbDevices
+            : _deviceManager.ConnectedDevices;
 
         Devices.Clear();
         foreach (var device in currentDevices)

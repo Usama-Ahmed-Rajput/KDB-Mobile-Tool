@@ -9,6 +9,7 @@ namespace KDBMobileTool.Core.Services;
 public sealed class DeviceManagerService : IDeviceManagerService
 {
     private readonly IUsbDeviceDetector _detector;
+    private readonly IMobileDeviceClassifier _classifier;
     private readonly ISettingsService _settingsService;
     private readonly IAppLogger _logger;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
@@ -22,10 +23,12 @@ public sealed class DeviceManagerService : IDeviceManagerService
 
     public DeviceManagerService(
         IUsbDeviceDetector detector,
+        IMobileDeviceClassifier classifier,
         ISettingsService settingsService,
         IAppLogger logger)
     {
         _detector = detector ?? throw new ArgumentNullException(nameof(detector));
+        _classifier = classifier ?? throw new ArgumentNullException(nameof(classifier));
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
 
@@ -41,7 +44,23 @@ public sealed class DeviceManagerService : IDeviceManagerService
             lock (_stateLock)
             {
                 return _devices.Values
+                    .Where(d => d.IsMobileServicingDevice)
                     .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                    .ThenBy(d => d.DeviceId, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+        }
+    }
+
+    public IReadOnlyList<UsbDeviceInfo> AllUsbDevices
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _devices.Values
+                    .OrderByDescending(d => d.IsMobileServicingDevice)
+                    .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
                     .ThenBy(d => d.DeviceId, StringComparer.OrdinalIgnoreCase)
                     .ToList();
             }
@@ -84,26 +103,31 @@ public sealed class DeviceManagerService : IDeviceManagerService
                 .EnumerateDevicesAsync(includeGeneric, cancellationToken)
                 .ConfigureAwait(false);
 
+            int mobileCount;
+            int totalCount;
             lock (_stateLock)
             {
                 _devices.Clear();
-                foreach (var device in enumerated)
+                foreach (var rawDevice in enumerated)
                 {
                     // Guard against devices that disconnected while enumeration was in flight.
-                    if (_removedDuringScan.Contains(device.DeviceId))
+                    if (_removedDuringScan.Contains(rawDevice.DeviceId))
                     {
                         continue;
                     }
 
-                    _devices[device.DeviceId] = device;
+                    var classified = ApplyClassification(rawDevice);
+                    _devices[classified.DeviceId] = classified;
                 }
 
+                mobileCount = _devices.Values.Count(d => d.IsMobileServicingDevice);
+                totalCount = _devices.Count;
                 LastRefreshedAt = DateTimeOffset.Now;
                 _isScanning = false;
                 _removedDuringScan.Clear();
             }
 
-            _logger.LogInfo("USB", $"USB device scan completed. {_devices.Count} device(s) detected.");
+            _logger.LogInfo("USB", $"USB scan completed. {mobileCount} mobile device(s) detected ({totalCount} USB endpoint(s) inspected).");
             DevicesChanged?.Invoke(this, EventArgs.Empty);
         }
         catch (OperationCanceledException)
@@ -195,23 +219,32 @@ public sealed class DeviceManagerService : IDeviceManagerService
             return;
         }
 
+        var classified = ApplyClassification(device);
+
         bool isNew;
         lock (_stateLock)
         {
-            _removedDuringScan.Remove(device.DeviceId);
-            isNew = !_devices.ContainsKey(device.DeviceId);
-            _devices[device.DeviceId] = device;
+            _removedDuringScan.Remove(classified.DeviceId);
+            isNew = !_devices.ContainsKey(classified.DeviceId);
+            _devices[classified.DeviceId] = classified;
             LastRefreshedAt = DateTimeOffset.Now;
         }
 
         LastError = null;
-        if (isNew)
+        if (classified.IsMobileServicingDevice)
         {
-            _logger.LogInfo("USB", $"USB device connected: {device.Name} ({device.DeviceId})");
+            if (isNew)
+            {
+                _logger.LogInfo("Mobile", $"Mobile device connected: {classified.Name} [{classified.InterfaceClassification}] ({classified.DeviceId})");
+            }
+            else
+            {
+                _logger.LogDebug("Mobile", $"Mobile device updated: {classified.Name} [{classified.InterfaceClassification}] ({classified.DeviceId})");
+            }
         }
-        else
+        else if (isNew)
         {
-            _logger.LogDebug("USB", $"USB device updated: {device.Name} ({device.DeviceId})");
+            _logger.LogDebug("USB", $"Non-mobile USB hardware detected (excluded from mobile list): {classified.Name} ({classified.DeviceId})");
         }
 
         DevicesChanged?.Invoke(this, EventArgs.Empty);
@@ -224,7 +257,7 @@ public sealed class DeviceManagerService : IDeviceManagerService
             return;
         }
 
-        string removedName = "Unknown";
+        UsbDeviceInfo? removedDevice = null;
         bool existed;
         lock (_stateLock)
         {
@@ -233,20 +266,33 @@ public sealed class DeviceManagerService : IDeviceManagerService
                 _removedDuringScan.Add(deviceId);
             }
 
-            existed = _devices.Remove(deviceId, out var existing);
-            if (existing is not null)
-            {
-                removedName = existing.Name;
-            }
-
+            existed = _devices.Remove(deviceId, out removedDevice);
             LastRefreshedAt = DateTimeOffset.Now;
         }
 
-        _logger.LogInfo("USB", existed
-            ? $"USB device disconnected: {removedName} ({deviceId})"
-            : $"USB device disconnected: {deviceId}");
+        if (existed && removedDevice is not null && removedDevice.IsMobileServicingDevice)
+        {
+            _logger.LogInfo("Mobile", $"Mobile device disconnected: {removedDevice.Name} [{removedDevice.InterfaceClassification}] ({deviceId})");
+        }
+        else
+        {
+            _logger.LogDebug("USB", existed && removedDevice is not null
+                ? $"Non-mobile USB hardware disconnected: {removedDevice.Name} ({deviceId})"
+                : $"USB endpoint disconnected: {deviceId}");
+        }
 
         DevicesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private UsbDeviceInfo ApplyClassification(UsbDeviceInfo device)
+    {
+        var result = _classifier.Classify(device);
+        return device with
+        {
+            MobileCategory = result.Category,
+            InterfaceClassification = result.InterfaceLabel,
+            ClassificationReason = result.MatchReason
+        };
     }
 
     private void OnDetectorError(object? sender, string message)

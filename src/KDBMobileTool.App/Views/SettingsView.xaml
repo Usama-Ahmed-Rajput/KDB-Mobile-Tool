@@ -7,28 +7,54 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24" MaxWidth="760" HorizontalAlignment="Left">
+        <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock Text="Application appearance, USB detection behavior, and diagnostics storage"
+            <TextBlock Text="USB detection preferences, application information, and diagnostics storage"
                        Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,18" />
 
             <!-- Device Detection Settings -->
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="USB Device Detection" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <TextBlock Text="USB Device Detection" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
                     <CheckBox IsChecked="{Binding AutoRefreshOnUsbChange}"
                               Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"
-                              Content="Automatically refresh device list when USB devices connect or disconnect" />
+                              Content="Automatically update device list when USB devices connect or disconnect" />
                     <CheckBox IsChecked="{Binding IncludeGenericUsbControllers}"
                               Foreground="{StaticResource TextPrimaryBrush}"
-                              Content="Include generic USB hubs and host controllers in Device Manager" />
+                              Content="Include generic USB hubs and host controllers during WMI enumeration" />
+                    <TextBlock Text="Note: Settings apply to the current active session."
+                               Style="{StaticResource MutedLabelStyle}" Margin="0,10,0,0" />
                 </StackPanel>
             </Border>
 
-            <!-- Theme & Version Information -->
+            <!-- Application Information -->
             <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
                 <StackPanel>
-                    <TextBlock Text="Appearance &amp; Version" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <TextBlock Text="Application Information" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Product" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontWeight="SemiBold" />
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Owner" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding OwnerName}" />
+                    </Grid>
+                    <Grid Margin="0,0,0,8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Version" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ApplicationVersion}" />
+                    </Grid>
                     <Grid Margin="0,0,0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
@@ -37,21 +63,13 @@
                         <TextBlock Text="Theme" Style="{StaticResource MutedLabelStyle}" />
                         <TextBlock Grid.Column="1" Text="{Binding ThemeName}" />
                     </Grid>
-                    <Grid Margin="0,0,0,8">
+                    <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Accent" Style="{StaticResource MutedLabelStyle}" />
                         <TextBlock Grid.Column="1" Text="{Binding AccentName}" />
-                    </Grid>
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="180" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Application Version" Style="{StaticResource MutedLabelStyle}" />
-                        <TextBlock Grid.Column="1" Text="{Binding ApplicationVersion}" />
                     </Grid>
                 </StackPanel>
             </Border>

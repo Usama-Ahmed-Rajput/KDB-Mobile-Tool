@@ -7,7 +7,15 @@ namespace KDBMobileTool.Core.Interfaces;
 /// </summary>
 public interface IDeviceManagerService : IDisposable
 {
+    /// <summary>
+    /// Verified mobile servicing devices currently connected.
+    /// </summary>
     IReadOnlyList<UsbDeviceInfo> ConnectedDevices { get; }
+
+    /// <summary>
+    /// All enumerated Windows USB hardware endpoints (for optional advanced diagnostics).
+    /// </summary>
+    IReadOnlyList<UsbDeviceInfo> AllUsbDevices { get; }
     bool IsScanning { get; }
     string? LastError { get; }
     DateTimeOffset? LastRefreshedAt { get; }

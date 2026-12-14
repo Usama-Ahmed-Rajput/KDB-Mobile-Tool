@@ -6,226 +6,173 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24">
-            <!-- Header Row -->
-            <Grid Margin="0,0,0,18">
+    <Grid Margin="14,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Header -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Servicing Workstation Overview" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Live USB mobile detection, protocol readiness, and connected device inspection."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Device Manager" Command="{Binding OpenDeviceManagerCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Refresh USB" Command="{Binding RefreshDevicesCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Transport & Monitoring Readiness Strip -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12,8" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="0.9*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="MOBILE STATUS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding UsbConnectionStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="USB MONITOR" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="Active (WMI)" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource StatusOkBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="3" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="ADB STATUS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding AdbStatus.State}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource StatusWarnBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="5" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="6">
+                    <TextBlock Text="FASTBOOT STATUS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding FastbootStatus.State}" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource StatusWarnBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="7" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="8">
+                    <TextBlock Text="LAST SCAN" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding LastScanTimeDisplay}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Error Banner -->
+        <Border Grid.Row="2" Background="#2B181A" BorderBrush="{StaticResource StatusErrorBrush}"
+                BorderThickness="1" CornerRadius="4" Padding="10,7" Margin="0,0,0,10"
+                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Detection Error: " FontWeight="SemiBold" Foreground="{StaticResource StatusErrorBrush}" />
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="#F2C8C8" TextWrapping="Wrap" />
+            </StackPanel>
+        </Border>
+
+        <!-- Compact Connection Instructions (when no mobile device is connected) -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="14,12" Margin="0,0,0,10"
+                Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVis}}">
+            <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <StackPanel>
-                    <TextBlock Text="Operations Dashboard" FontSize="20" FontWeight="SemiBold" />
-                    <TextBlock Text="Real-time host USB bus status, transport readiness, and recent activity"
-                               Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,0" />
+                    <TextBlock Text="No Mobile Device Connected" FontSize="13.5" FontWeight="SemiBold" />
+                    <TextBlock Text="1. Connect an Android or Apple device using a USB data cable.  2. Unlock screen and allow MTP / Trust This Computer.  3. Click Refresh USB if needed."
+                               Style="{StaticResource MutedLabelStyle}" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="Scan USB Bus"
-                            Command="{Binding RefreshDevicesCommand}"
-                            Style="{StaticResource PrimaryButtonStyle}" />
-                </StackPanel>
+                <Button Grid.Column="1" Content="Scan USB" Command="{Binding RefreshDevicesCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center" Margin="12,0,0,0" />
             </Grid>
+        </Border>
 
-            <!-- Status Cards Strip -->
-            <Grid Margin="0,0,0,18">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="12" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
+        <!-- Connected Mobile Devices & Recent Operations Table -->
+        <Grid Grid.Row="4">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="1.15*" />
+                <RowDefinition Height="10" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-                <!-- USB Connection Status -->
-                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <TextBlock Text="USB CONNECTION" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                        <TextBlock Text="{Binding UsbConnectionStatus}" FontSize="14.5" FontWeight="SemiBold"
-                                   Margin="0,8,0,4" TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding LastScanTimeDisplay, StringFormat=Last scan: {0}}"
-                                   Style="{StaticResource MutedLabelStyle}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- ADB Status -->
-                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <TextBlock Text="ADB STATUS" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
-                            <Ellipse Width="8" Height="8" Fill="{StaticResource StatusWarnBrush}"
-                                     VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <TextBlock Text="{Binding AdbStatus.State}" FontSize="14.5" FontWeight="SemiBold" />
-                        </StackPanel>
-                        <TextBlock Text="Prepared interface boundary" Style="{StaticResource MutedLabelStyle}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Fastboot Status -->
-                <Border Grid.Column="4" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <TextBlock Text="FASTBOOT STATUS" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
-                            <Ellipse Width="8" Height="8" Fill="{StaticResource StatusWarnBrush}"
-                                     VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <TextBlock Text="{Binding FastbootStatus.State}" FontSize="14.5" FontWeight="SemiBold" />
-                        </StackPanel>
-                        <TextBlock Text="Prepared interface boundary" Style="{StaticResource MutedLabelStyle}" />
-                    </StackPanel>
-                </Border>
-
-                <!-- Device Detection Panel -->
-                <Border Grid.Column="6" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <TextBlock Text="DEVICE DETECTION" FontSize="10.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}" />
-                        <StackPanel Orientation="Horizontal" Margin="0,8,0,4">
-                            <Ellipse Width="8" Height="8" Fill="{StaticResource StatusOkBrush}"
-                                     VerticalAlignment="Center" Margin="0,0,7,0" />
-                            <TextBlock Text="WMI Monitor Active" FontSize="14.5" FontWeight="SemiBold" />
-                        </StackPanel>
-                        <TextBlock Text="Arrival &amp; removal events enabled" Style="{StaticResource MutedLabelStyle}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-
-            <!-- Error Banner (only when error exists) -->
-            <Border Background="#2B181A" BorderBrush="{StaticResource StatusErrorBrush}" BorderThickness="1"
-                    CornerRadius="6" Padding="14,10" Margin="0,0,0,16"
-                    Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="Detection Error: " FontWeight="SemiBold"
-                               Foreground="{StaticResource StatusErrorBrush}" />
-                    <TextBlock Text="{Binding ErrorMessage}" Foreground="#F2C8C8" TextWrapping="Wrap" />
-                </StackPanel>
+            <!-- Connected Mobile Devices Table -->
+            <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{StaticResource BgElevatedBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                            Padding="10,6">
+                        <TextBlock Text="CONNECTED MOBILE DEVICES" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextSecondaryBrush}" />
+                    </Border>
+                    <DataGrid ItemsSource="{Binding ConnectedDevices}"
+                              AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" Background="Transparent"
+                              Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0"
+                              RowBackground="{StaticResource BgCardBrush}"
+                              AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                              HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Device Name / Model" Binding="{Binding Name}" Width="1.4*" />
+                            <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.0*" />
+                            <DataGridTextColumn Header="Connection Mode" Binding="{Binding InterfaceClassification}" Width="1.1*" />
+                            <DataGridTextColumn Header="VID / PID" Binding="{Binding VidPidDisplay}" Width="0.9*" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.7*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
             </Border>
 
-            <!-- Main Two-Column Content -->
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="1.4*" />
-                    <ColumnDefinition Width="16" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-
-                <!-- Connected Devices Panel -->
-                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Connected USB Devices" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="Direct Windows PnP enumeration (no assumed device roles)"
-                                           Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button Grid.Column="1" Content="Open Device Manager"
-                                    Command="{Binding OpenDeviceManagerCommand}"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    VerticalAlignment="Center" />
+            <!-- Recent Operations Log -->
+            <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="0">
+                <DockPanel>
+                    <Border DockPanel.Dock="Top" Background="{StaticResource BgElevatedBrush}"
+                            BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                            Padding="10,6">
+                        <Grid>
+                            <TextBlock Text="RECENT WORKSTATION EVENTS" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                            <Button Content="All Logs" Command="{Binding OpenLogsCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" Padding="8,2" FontSize="10.5"
+                                    HorizontalAlignment="Right" />
                         </Grid>
-
-                        <!-- Empty State -->
-                        <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
-                                BorderThickness="1" CornerRadius="5" Padding="24"
-                                Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVis}}">
-                            <StackPanel HorizontalAlignment="Center">
-                                <TextBlock Text="No USB devices currently detected" FontSize="13.5"
-                                           FontWeight="SemiBold" HorizontalAlignment="Center" />
-                                <TextBlock Text="Connect a device via USB or click Scan USB Bus to re-enumerate."
-                                           Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,0"
-                                           HorizontalAlignment="Center" />
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Device List -->
-                        <ItemsControl ItemsSource="{Binding ConnectedDevices}"
-                                      Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border Background="{StaticResource BgSurfaceBrush}"
-                                            BorderBrush="{StaticResource BorderSubtleBrush}"
-                                            BorderThickness="1" CornerRadius="5" Padding="12,10" Margin="0,0,0,8">
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" />
-                                                <TextBlock Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,0">
-                                                    <Run Text="{Binding Manufacturer, Mode=OneWay}" />
-                                                    <Run Text=" • " />
-                                                    <Run Text="{Binding VidPidDisplay, Mode=OneWay}" />
-                                                </TextBlock>
-                                                <TextBlock Text="{Binding HardwareId}" FontFamily="Consolas" FontSize="11"
-                                                           Foreground="{StaticResource TextMutedBrush}" Margin="0,3,0,0"
-                                                           TextTrimming="CharacterEllipsis" />
-                                            </StackPanel>
-                                            <Border Grid.Column="1" Background="{StaticResource AccentGreenMutedBrush}"
-                                                    CornerRadius="4" Padding="8,3" VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding Status}" FontSize="11" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource StatusOkBrush}" />
-                                            </Border>
-                                        </Grid>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-
-                <!-- Recent Activity Panel -->
-                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}">
-                    <StackPanel>
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <StackPanel>
-                                <TextBlock Text="Recent Activity" Style="{StaticResource SectionTitleStyle}" />
-                                <TextBlock Text="Latest structured application events"
-                                           Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button Grid.Column="1" Content="View All Logs"
-                                    Command="{Binding OpenLogsCommand}"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    VerticalAlignment="Center" />
-                        </Grid>
-
-                        <ItemsControl ItemsSource="{Binding RecentActivity}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Border BorderBrush="{StaticResource BorderSubtleBrush}"
-                                            BorderThickness="0,0,0,1" Padding="0,7">
-                                        <StackPanel>
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                </Grid.ColumnDefinitions>
-                                                <TextBlock Text="{Binding Level}" FontSize="10.5" FontWeight="SemiBold"
-                                                           Foreground="{StaticResource StatusOkBrush}" Margin="0,0,8,0" />
-                                                <TextBlock Grid.Column="1" Text="{Binding TimestampDisplay}" FontSize="10.5"
-                                                           FontFamily="Consolas" Foreground="{StaticResource TextMutedBrush}" />
-                                            </Grid>
-                                            <TextBlock Text="{Binding Message}" FontSize="12" TextWrapping="Wrap"
-                                                       Margin="0,3,0,0" Foreground="{StaticResource TextSecondaryBrush}" />
-                                        </StackPanel>
-                                    </Border>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </Border>
-            </Grid>
-        </StackPanel>
-    </ScrollViewer>
+                    </Border>
+                    <DataGrid ItemsSource="{Binding RecentActivity}"
+                              AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                              GridLinesVisibility="Horizontal" Background="Transparent"
+                              Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0"
+                              RowBackground="{StaticResource BgCardBrush}"
+                              AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                              HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Timestamp" Binding="{Binding TimestampDisplay}" Width="150" />
+                            <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="70" />
+                            <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="85" />
+                            <DataGridTextColumn Header="Event Message" Binding="{Binding Message}" Width="*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
+    </Grid>
 </UserControl>

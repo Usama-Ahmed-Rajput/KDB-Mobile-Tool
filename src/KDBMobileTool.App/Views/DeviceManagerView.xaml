@@ -6,7 +6,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
-    <Grid Margin="24">
+    <Grid Margin="24,20">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -15,20 +15,29 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,16">
+        <Grid Grid.Row="0" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
                 <TextBlock Text="Device Manager" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock Text="{Binding LastRefreshedDisplay, StringFormat=Enumerated Windows USB endpoints • Last refreshed: {0}}"
-                           Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,0" />
+                <TextBlock Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,0">
+                    <Run Text="{Binding ModeLabel, Mode=OneWay}" />
+                    <Run Text=" • Last refreshed: " />
+                    <Run Text="{Binding LastRefreshedDisplay, Mode=OneWay}" />
+                </TextBlock>
             </StackPanel>
-            <Button Grid.Column="1" Content="Refresh Devices"
-                    Command="{Binding RefreshCommand}"
-                    Style="{StaticResource PrimaryButtonStyle}"
-                    VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox IsChecked="{Binding ShowAllUsbHardware}"
+                          Content="All USB Hardware"
+                          Foreground="{StaticResource TextSecondaryBrush}"
+                          VerticalAlignment="Center" Margin="0,0,14,0"
+                          ToolTip="Optional advanced diagnostics mode: show all host USB hardware instead of mobile servicing devices only." />
+                <Button Content="Refresh"
+                        Command="{Binding RefreshCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
         </Grid>
 
         <!-- Error State -->
@@ -45,13 +54,34 @@
         <!-- Empty State -->
         <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}"
                 Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="24">
-                <TextBlock Text="No USB Devices Connected" FontSize="16" FontWeight="SemiBold"
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460" Margin="20">
+                <Border Background="{StaticResource AccentGreenMutedBrush}" CornerRadius="22"
+                        Width="44" Height="44" HorizontalAlignment="Center" Margin="0,0,0,14">
+                    <Path Data="M17,1H7A2,2 0 0,0 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3A2,2 0 0,0 17,1M17,19H7V5H17V19Z"
+                          Fill="{StaticResource StatusOkBrush}" Width="20" Height="20" Stretch="Uniform"
+                          HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="No mobile device detected" FontSize="16" FontWeight="SemiBold"
                            HorizontalAlignment="Center" />
-                <TextBlock Text="Connect a USB device to your workstation. Device Manager refreshes automatically on arrival or removal."
-                           Style="{StaticResource MutedLabelStyle}" Margin="0,8,0,16"
-                           HorizontalAlignment="Center" TextWrapping="Wrap" MaxWidth="420" TextAlignment="Center" />
-                <Button Content="Scan Again" Command="{Binding RefreshCommand}"
+                <TextBlock Text="Connect your mobile device using a USB data cable."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,14"
+                           HorizontalAlignment="Center" TextAlignment="Center" />
+
+                <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                        BorderThickness="1" CornerRadius="5" Padding="14,10" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="Troubleshooting Checklist" FontSize="11.5" FontWeight="SemiBold"
+                                   Margin="0,0,0,6" />
+                        <TextBlock Text="• Use a data-capable USB cable (avoid charge-only cables)."
+                                   Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,3" />
+                        <TextBlock Text="• Unlock the phone screen and select File Transfer (MTP) or Trust This Computer."
+                                   Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,3" />
+                        <TextBlock Text="• Ensure OEM USB / ADB / Apple Mobile Device drivers are installed."
+                                   Style="{StaticResource MutedLabelStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <Button Content="Refresh Devices" Command="{Binding RefreshCommand}"
                         Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Center" />
             </StackPanel>
         </Border>
@@ -108,43 +138,51 @@
                 </DataGrid.CellStyle>
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="1.4*" />
-                    <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.1*" />
-                    <DataGridTextColumn Header="Hardware ID" Binding="{Binding HardwareId}" Width="1.8*" />
+                    <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.0*" />
+                    <DataGridTextColumn Header="Hardware ID" Binding="{Binding HardwareId}" Width="1.6*" />
+                    <DataGridTextColumn Header="Interface Type" Binding="{Binding InterfaceClassification}" Width="1.1*" />
                     <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.7*" />
-                    <DataGridTextColumn Header="Connection" Binding="{Binding ConnectionType}" Width="0.7*" />
-                    <DataGridTextColumn Header="Detected At" Binding="{Binding DetectedAtDisplay}" Width="1.1*" />
+                    <DataGridTextColumn Header="Detected At" Binding="{Binding DetectedAtDisplay}" Width="1.05*" />
                 </DataGrid.Columns>
             </DataGrid>
         </Border>
 
-        <!-- Selected Device Inspector -->
-        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0,14,0,0">
+        <!-- Selected Device Details Panel -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0,12,0,0" Padding="14,12">
             <Grid>
                 <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.2*" />
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Margin="0,0,12,0">
-                    <TextBlock Text="SELECTED DEVICE ID" FontSize="10.5" FontWeight="SemiBold"
+                    <TextBlock Text="DEVICE INSTANCE ID" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}" />
                     <TextBlock Text="{Binding SelectedDevice.DeviceId, TargetNullValue=Select a device row to inspect}"
-                               FontFamily="Consolas" FontSize="11.5" Margin="0,4,0,0" TextWrapping="Wrap" />
+                               FontFamily="Consolas" FontSize="11" Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
                 <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                    <TextBlock Text="PNP CLASS / SERVICE" FontSize="10.5" FontWeight="SemiBold"
+                    <TextBlock Text="PNP CLASS / SERVICE" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}" />
-                    <TextBlock FontSize="12" Margin="0,4,0,0">
+                    <TextBlock FontSize="11.5" Margin="0,4,0,0">
                         <Run Text="{Binding SelectedDevice.PnpClass, TargetNullValue=-, Mode=OneWay}" />
                         <Run Text=" / " />
                         <Run Text="{Binding SelectedDevice.Service, TargetNullValue=-, Mode=OneWay}" />
                     </TextBlock>
                 </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Text="VID / PID" FontSize="10.5" FontWeight="SemiBold"
+                <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                    <TextBlock Text="VID / PID" FontSize="10" FontWeight="SemiBold"
                                Foreground="{StaticResource TextMutedBrush}" />
                     <TextBlock Text="{Binding SelectedDevice.VidPidDisplay, TargetNullValue=-}"
-                               FontFamily="Consolas" FontSize="12" Margin="0,4,0,0" />
+                               FontFamily="Consolas" FontSize="11.5" Margin="0,4,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="CLASSIFICATION" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDevice.ClassificationReason, TargetNullValue=-}"
+                               FontSize="11.5" Foreground="{StaticResource TextSecondaryBrush}"
+                               Margin="0,4,0,0" TextWrapping="Wrap" />
                 </StackPanel>
             </Grid>
         </Border>

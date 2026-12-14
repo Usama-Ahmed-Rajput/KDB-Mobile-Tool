@@ -1,15 +1,20 @@
 namespace KDBMobileTool.Core.Models;
 
 /// <summary>
-/// Primary navigation sections in the application sidebar.
+/// Primary navigation sections in the workstation secondary toolbar.
 /// </summary>
 public enum NavigationSection
 {
     Dashboard,
+    Adb,
+    Fastboot,
     DeviceManager,
+    Configuration,
+    Drivers,
     Logs,
     Settings,
-    About
+    About,
+    BrandWorkspace
 }
 
 /// <summary>

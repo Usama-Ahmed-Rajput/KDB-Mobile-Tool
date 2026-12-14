@@ -54,9 +54,10 @@ public sealed class AppSettingsService : ISettingsService
         {
             ProductName = "KDB MOBILE TOOL",
             BrandName = "KDB",
-            Version = $"{version} (Phase 1)",
-            ThemeName = "Dark Charcoal",
-            AccentName = "Forest Green (#2E7D5B)",
+            OwnerName = "Usama Ahmed Rajput",
+            Version = "1.0.2",
+            ThemeName = "Dark Graphite",
+            AccentName = "Deep Emerald Green (#1E6F50)",
             AutoRefreshOnUsbChange = true,
             IncludeGenericUsbControllers = false,
             LogDirectory = logger.LogDirectory

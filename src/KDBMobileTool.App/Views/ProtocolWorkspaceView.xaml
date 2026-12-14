@@ -1,0 +1,47 @@
+<UserControl x:Class="KDBMobileTool.App.Views.ProtocolWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KDBMobileTool.Core.ViewModels;assembly=KDBMobileTool.Core"
+             d:DataContext="{d:DesignInstance Type=vm:ProtocolWorkspaceViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="16,14">
+        <Border Style="{StaticResource CardBorderStyle}" VerticalAlignment="Top">
+            <StackPanel>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{Binding ProtocolName, StringFormat={}{0} Transport Module}"
+                                   FontSize="17" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource MutedLabelStyle}"
+                                   Margin="0,4,0,0" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Border Grid.Column="1" Background="#2A2315" BorderBrush="{StaticResource StatusWarnBrush}"
+                            BorderThickness="1" CornerRadius="3" Padding="10,4" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding StatusInfo.State}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{StaticResource StatusWarnBrush}" />
+                    </Border>
+                </Grid>
+
+                <Border Background="{StaticResource BgSurfaceBrush}" BorderBrush="{StaticResource BorderSubtleBrush}"
+                        BorderThickness="1" CornerRadius="4" Padding="12" Margin="0,0,0,14">
+                    <TextBlock Text="{Binding StatusInfo.Detail}" Style="{StaticResource MutedLabelStyle}"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <StackPanel Orientation="Horizontal">
+                    <Button Content="Check Transport (Phase 2)" IsEnabled="False"
+                            Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0"
+                            ToolTip="ADB/Fastboot command execution is scheduled for Phase 2." />
+                    <Button Content="Read Properties (Phase 2)" IsEnabled="False"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            ToolTip="ADB/Fastboot command execution is scheduled for Phase 2." />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

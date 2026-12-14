@@ -1,0 +1,44 @@
+<Window x:Class="KDBMobileTool.App.StartupWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="KDB MOBILE TOOL"
+        Width="440"
+        Height="290"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        Background="#101316"
+        Foreground="#E8ECEF">
+    <Border BorderBrush="#1E6F50" BorderThickness="1.5" Padding="24">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                <Image Source="pack://application:,,,/Assets/kdb_logo.png"
+                       Width="96" Height="96" Stretch="Uniform"
+                       RenderOptions.BitmapScalingMode="HighQuality"
+                       Margin="0,0,0,12" />
+                <TextBlock Text="KDB MOBILE TOOL" FontSize="19" FontWeight="Bold"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Version 1.0.2  •  Mobile Servicing Workstation"
+                           FontSize="11.5" Foreground="#9BA5B4" Margin="0,4,0,0"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Developer: Usama Ahmed Rajput"
+                           FontSize="11.5" Foreground="#3FA676" FontWeight="SemiBold"
+                           Margin="0,8,0,0" HorizontalAlignment="Center" />
+            </StackPanel>
+
+            <StackPanel Grid.Row="1">
+                <ProgressBar IsIndeterminate="True" Height="3"
+                             Background="#1B2128" Foreground="#1E6F50" BorderThickness="0"
+                             Margin="0,0,0,8" />
+                <TextBlock Text="Initializing USB detection and workstation modules..."
+                           FontSize="10.5" Foreground="#677280" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>
