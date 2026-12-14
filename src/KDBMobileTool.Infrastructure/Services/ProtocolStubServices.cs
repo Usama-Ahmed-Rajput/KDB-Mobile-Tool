@@ -65,4 +65,11 @@ public sealed class AppSettingsService : ISettingsService
     }
 
     public AppSettings Current { get; }
+    public string SettingsFilePath => string.Empty;
+    public bool TrySave(out string? errorMessage)
+    {
+        errorMessage = null;
+        return true;
+    }
+    public void Reload() { }
 }

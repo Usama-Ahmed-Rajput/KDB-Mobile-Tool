@@ -16,4 +16,16 @@ public sealed class Win32FilePickerService : IFilePickerService
 
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
+
+    public string? PickExecutableFile(string title, string expectedFileName)
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = title,
+            Filter = $"{expectedFileName} ({expectedFileName})|{expectedFileName}|Executable Files (*.exe)|*.exe|All Files (*.*)|*.*",
+            CheckFileExists = true
+        };
+
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
 }

@@ -4,6 +4,7 @@ using KDBMobileTool.App.Services;
 using KDBMobileTool.Core.Interfaces;
 using KDBMobileTool.Core.Services;
 using KDBMobileTool.Core.ViewModels;
+using KDBMobileTool.Infrastructure.Execution;
 using KDBMobileTool.Infrastructure.Logging;
 using KDBMobileTool.Infrastructure.Services;
 using KDBMobileTool.Infrastructure.Usb;
@@ -51,7 +52,8 @@ public partial class App : Application
     private static void ConfigureServices(IServiceCollection services)
     {
         services.AddSingleton<IAppLogger>(_ => new FileAppLogger());
-        services.AddSingleton<ISettingsService, AppSettingsService>();
+        services.AddSingleton<ISettingsService, JsonSettingsService>();
+        services.AddSingleton<IProcessRunner, AsyncProcessRunner>();
         services.AddSingleton<IDispatcherService, WpfDispatcherService>();
         services.AddSingleton<IFilePickerService, Win32FilePickerService>();
         services.AddSingleton<IUsbDeviceDetector, WindowsUsbDeviceDetector>();

@@ -14,9 +14,17 @@ internal sealed class FakeSettingsService : ISettingsService
     {
         ProductName = "KDB MOBILE TOOL",
         BrandName = "KDB",
-        Version = "1.0.0-test",
+        Version = "1.0.2",
         LogDirectory = Path.GetTempPath()
     };
+
+    public string SettingsFilePath => Path.Combine(Path.GetTempPath(), "fake-settings.json");
+    public bool TrySave(out string? errorMessage)
+    {
+        errorMessage = null;
+        return true;
+    }
+    public void Reload() { }
 }
 
 internal sealed class FakeUsbDeviceDetector : IUsbDeviceDetector

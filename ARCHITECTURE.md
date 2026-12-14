@@ -5,14 +5,15 @@
 
 1. **`KDBMobileTool.Core`** (`net8.0`)
    - **Models**: `UsbDeviceInfo`, `LogEntry`, `ProtocolStatusInfo`, `AppSettings`, `NavigationSection`, `DeviceStatus`, `DeviceConnectionType`, `LogLevel`.
-   - **Interfaces**: `IUsbDeviceDetector`, `IDeviceManagerService`, `IAppLogger`, `IAdbService`, `IFastbootService`, `IDispatcherService`, `ISettingsService`.
-   - **Services**: `DeviceManagerService` (thread-safe enumeration, arrival/removal synchronization, scan-race protection), `UsbIdParser`.
-   - **ViewModels**: `MainViewModel`, `DashboardViewModel`, `DeviceManagerViewModel`, `LogsViewModel`, `SettingsViewModel`, `AboutViewModel`.
+   - **Interfaces**: `IUsbDeviceDetector`, `IMobileDeviceClassifier`, `IDeviceManagerService`, `IAppLogger`, `IProcessRunner`, `IAdbService`, `IFastbootService`, `IDispatcherService`, `ISettingsService`.
+   - **Services**: `DeviceManagerService` (thread-safe enumeration, arrival/removal synchronization, scan-race protection), `MobileDeviceClassifier`, `UsbIdParser`, `WindowStateCoordinator`.
+   - **ViewModels**: `MainViewModel`, `DashboardViewModel`, `DeviceManagerViewModel`, `LogsViewModel`, `SettingsViewModel`, `AboutViewModel`, `BrandWorkspaceViewModel`, `ProtocolWorkspaceViewModel`, `ConfigurationViewModel`, `DriversViewModel`.
 
 2. **`KDBMobileTool.Infrastructure`** (`net8.0`)
+   - **Execution**: `AsyncProcessRunner` (`ProcessStartInfo.ArgumentList`, concurrent stdout/stderr draining, timeout & cancellation tree-kill).
    - **USB**: `WindowsUsbDeviceDetector` using `System.Management` (`Win32_PnPEntity` queries and `__InstanceCreationEvent` / `__InstanceDeletionEvent` watchers).
    - **Logging**: `FileAppLogger` writing structured daily log files to `%LOCALAPPDATA%\KDBMobileTool\Logs` and maintaining an in-memory buffer.
-   - **Protocol Boundaries**: `StubAdbService`, `StubFastbootService`, and `AppSettingsService`.
+   - **Configuration & Protocol Boundaries**: `JsonSettingsService` (atomic JSON persistence at `%LOCALAPPDATA%\KDBMobileTool\settings.json`), `StubAdbService`, `StubFastbootService`.
 
 3. **`KDBMobileTool.App`** (`net8.0-windows`, WPF)
    - Composition root (`App.xaml.cs`) configuring `Microsoft.Extensions.DependencyInjection` and global exception logging.

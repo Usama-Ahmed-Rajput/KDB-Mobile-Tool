@@ -12,6 +12,7 @@ namespace KDBMobileTool.Core.ViewModels;
 public interface IFilePickerService
 {
     string? PickFirmwareFile();
+    string? PickExecutableFile(string title, string expectedFileName);
 }
 
 public sealed partial class BrandWorkspaceViewModel : ObservableObject

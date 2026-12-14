@@ -15,6 +15,8 @@ dotnet test KDBMobileTool.sln
 - Sidebar and header navigation across all 5 sections.
 - Structured logging to memory and disk (`FileAppLogger`).
 - USB VID/PID parsing and `"Unknown"` normalization (`UsbIdParser`).
+- JSON settings persistence, missing/corrupt file fallback, atomic save, and executable path validation (`SettingsPersistenceTests`).
+- Asynchronous process execution, stdout/stderr capture, non-zero exit codes, missing executables, timeout, cancellation, and large stdout without deadlock (`AsyncProcessRunnerTests`).
 
 ## Physical Hardware Testing
 - **Not performed** in this environment unless explicitly noted with attached physical Android/iOS hardware.

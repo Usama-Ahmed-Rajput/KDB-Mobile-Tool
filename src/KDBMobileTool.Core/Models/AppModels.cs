@@ -35,5 +35,8 @@ public sealed class AppSettings
     public string AccentName { get; init; } = "Deep Emerald Green (#1E6F50)";
     public bool AutoRefreshOnUsbChange { get; set; } = true;
     public bool IncludeGenericUsbControllers { get; set; } = false;
+    public bool EnableDebugLogging { get; set; } = true;
+    public string? AdbExecutablePath { get; set; }
+    public string? FastbootExecutablePath { get; set; }
     public string LogDirectory { get; init; } = string.Empty;
 }

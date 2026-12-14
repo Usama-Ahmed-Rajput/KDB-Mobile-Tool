@@ -75,7 +75,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Navigate);
         DeviceManagerViewModel = new DeviceManagerViewModel(deviceManager, dispatcher);
         LogsViewModel = new LogsViewModel(logger, dispatcher);
-        SettingsViewModel = new SettingsViewModel(settingsService, deviceManager, logger);
+        SettingsViewModel = new SettingsViewModel(settingsService, deviceManager, logger, filePicker);
         AboutViewModel = new AboutViewModel(settingsService);
         BrandWorkspaceViewModel = new BrandWorkspaceViewModel(logger, filePicker);
         AdbWorkspaceViewModel = new ProtocolWorkspaceViewModel(

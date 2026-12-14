@@ -7,79 +7,151 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="24,20" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock Text="USB detection preferences, application information, and diagnostics storage"
-                       Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,18" />
+        <StackPanel Margin="16,14" MaxWidth="780" HorizontalAlignment="Left">
+            <TextBlock Text="Settings" FontSize="17" FontWeight="SemiBold" />
+            <TextBlock Text="Persistent configuration, platform tool paths, USB detection preferences, and diagnostics storage."
+                       Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,14" />
 
-            <!-- Device Detection Settings -->
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+            <!-- Platform Tools Executable Paths -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="USB Device Detection" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
+                    <TextBlock Text="Platform Tools Paths (Phase 2 Preparation)" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
+
+                    <!-- ADB Path -->
+                    <TextBlock Text="ADB Executable Path (adb.exe)" Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding AdbExecutablePath, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="{StaticResource BgSurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+                                 BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                                 Padding="8,5" FontFamily="Consolas" FontSize="11" Margin="0,0,6,0"
+                                 VerticalContentAlignment="Center" />
+                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseAdbPathCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                        <Button Grid.Column="2" Content="Clear" Command="{Binding ClearAdbPathCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </Grid>
+
+                    <!-- Fastboot Path -->
+                    <TextBlock Text="Fastboot Executable Path (fastboot.exe)" Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,4" />
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox Grid.Column="0" Text="{Binding FastbootExecutablePath, UpdateSourceTrigger=PropertyChanged}"
+                                 Background="{StaticResource BgSurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}"
+                                 BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                                 Padding="8,5" FontFamily="Consolas" FontSize="11" Margin="0,0,6,0"
+                                 VerticalContentAlignment="Center" />
+                        <Button Grid.Column="1" Content="Browse..." Command="{Binding BrowseFastbootPathCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                        <Button Grid.Column="2" Content="Clear" Command="{Binding ClearFastbootPathCommand}"
+                                Style="{StaticResource SecondaryButtonStyle}" />
+                    </Grid>
+
+                    <!-- Save & Validation Feedback -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Content="Save Settings" Command="{Binding SaveSettingsCommand}"
+                                Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,12,0" />
+                        <TextBlock Grid.Column="1" Text="{Binding StatusMessage}" VerticalAlignment="Center"
+                                   FontSize="11.5" TextWrapping="Wrap">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource StatusOkBrush}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasValidationError}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource StatusErrorBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <!-- Device Detection & Logging Settings -->
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
+                <StackPanel>
+                    <TextBlock Text="USB Device Detection &amp; Logging" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
                     <CheckBox IsChecked="{Binding AutoRefreshOnUsbChange}"
-                              Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"
+                              Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"
                               Content="Automatically update device list when USB devices connect or disconnect" />
                     <CheckBox IsChecked="{Binding IncludeGenericUsbControllers}"
-                              Foreground="{StaticResource TextPrimaryBrush}"
+                              Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,8"
                               Content="Include generic USB hubs and host controllers during WMI enumeration" />
-                    <TextBlock Text="Note: Settings apply to the current active session."
-                               Style="{StaticResource MutedLabelStyle}" Margin="0,10,0,0" />
+                    <CheckBox IsChecked="{Binding EnableDebugLogging}"
+                              Foreground="{StaticResource TextPrimaryBrush}"
+                              Content="Enable verbose debug diagnostic logging" />
                 </StackPanel>
             </Border>
 
             <!-- Application Information -->
-            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,14">
+            <Border Style="{StaticResource CardBorderStyle}" Margin="0,0,0,12">
                 <StackPanel>
-                    <TextBlock Text="Application Information" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,12" />
-                    <Grid Margin="0,0,0,8">
+                    <TextBlock Text="Application Information" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,10" />
+                    <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Product" Style="{StaticResource MutedLabelStyle}" />
-                        <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontWeight="SemiBold" />
+                        <TextBlock Grid.Column="1" Text="{Binding ProductName}" FontWeight="SemiBold" FontSize="12" />
                     </Grid>
-                    <Grid Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Owner" Style="{StaticResource MutedLabelStyle}" />
-                        <TextBlock Grid.Column="1" Text="{Binding OwnerName}" />
+                        <TextBlock Text="Owner / Developer" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding OwnerName}" FontSize="12" />
                     </Grid>
-                    <Grid Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <TextBlock Text="Version" Style="{StaticResource MutedLabelStyle}" />
-                        <TextBlock Grid.Column="1" Text="{Binding ApplicationVersion}" />
+                        <TextBlock Grid.Column="1" Text="{Binding ApplicationVersion}" FontSize="12" />
                     </Grid>
-                    <Grid Margin="0,0,0,8">
+                    <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Theme" Style="{StaticResource MutedLabelStyle}" />
-                        <TextBlock Grid.Column="1" Text="{Binding ThemeName}" />
+                        <TextBlock Text="Theme / Accent" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" FontSize="12">
+                            <Run Text="{Binding ThemeName, Mode=OneWay}" />
+                            <Run Text=" • " />
+                            <Run Text="{Binding AccentName, Mode=OneWay}" />
+                        </TextBlock>
+                    </Grid>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="180" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Settings File" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding SettingsFilePath}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" />
                     </Grid>
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="180" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Accent" Style="{StaticResource MutedLabelStyle}" />
-                        <TextBlock Grid.Column="1" Text="{Binding AccentName}" />
+                        <TextBlock Text="Log Directory" Style="{StaticResource MutedLabelStyle}" />
+                        <TextBlock Grid.Column="1" Text="{Binding LogDirectory}" FontFamily="Consolas" FontSize="11" TextWrapping="Wrap" />
                     </Grid>
-                </StackPanel>
-            </Border>
-
-            <!-- Log Directory -->
-            <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="Diagnostics &amp; Logs" Style="{StaticResource SectionTitleStyle}" Margin="0,0,0,8" />
-                    <TextBlock Text="Log Directory" Style="{StaticResource MutedLabelStyle}" Margin="0,0,0,4" />
-                    <TextBlock Text="{Binding LogDirectory}" FontFamily="Consolas" FontSize="12" TextWrapping="Wrap" />
                 </StackPanel>
             </Border>
         </StackPanel>

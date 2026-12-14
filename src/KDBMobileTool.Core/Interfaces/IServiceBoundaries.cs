@@ -29,9 +29,12 @@ public interface IDispatcherService
 }
 
 /// <summary>
-/// Provides application settings and metadata.
+/// Provides application settings, metadata, and persistence operations.
 /// </summary>
 public interface ISettingsService
 {
     AppSettings Current { get; }
+    string SettingsFilePath { get; }
+    bool TrySave(out string? errorMessage);
+    void Reload();
 }

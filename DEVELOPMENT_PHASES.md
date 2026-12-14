@@ -10,7 +10,14 @@
   - Prepared `IAdbService` and `IFastbootService` interfaces (standby stubs).
   - Unit tests and documentation.
 
-## Phase 2 — ADB & Fastboot Integration (Planned, Not Started)
+## Phase 2.1 — Configuration Persistence & Process Runner Foundation (Current)
+- Status: **Implemented**
+- Deliverables:
+  - `JsonSettingsService` persisting user settings atomically to `%LOCALAPPDATA%\KDBMobileTool\settings.json` with corrupt-JSON and I/O-error protection.
+  - `IProcessRunner` / `AsyncProcessRunner` with `ArgumentList` execution, separate stdout/stderr capture, timeout/cancellation tree-kill, and deadlock-free stream draining.
+  - Updated `SettingsView` with ADB/Fastboot executable path fields, Browse/Clear controls, and path validation.
+
+## Phase 2.2+ — ADB & Fastboot Integration (Planned, Not Started)
 - Planned Deliverables:
   - Managed ADB/Fastboot transport integration using configured tool binaries.
   - Device authorization state and basic read-only device diagnostics.
