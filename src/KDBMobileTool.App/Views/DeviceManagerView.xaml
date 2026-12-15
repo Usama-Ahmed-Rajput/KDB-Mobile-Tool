@@ -185,8 +185,60 @@
             </DataGrid>
         </Border>
 
-        <!-- Selected Device Details Panel -->
-        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0,12,0,0" Padding="14,12">
+        <!-- Selected Device Intelligence Panel (Unified Mode) -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0,12,0,0" Padding="14,12"
+                Visibility="{Binding ShowUnifiedTable, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.9*" />
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="1.1*" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                    <TextBlock Text="IDENTIFICATION CONFIDENCE" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.ConfidenceDisplay}" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource StatusOkBrush}" Margin="0,4,0,0" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.ConfidenceReason}" FontSize="10.5"
+                               Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                    <TextBlock Text="HARDWARE PROVENANCE" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.Hardware.Manufacturer.DisplayWithOrigin}"
+                               FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.Hardware.Model.DisplayWithOrigin}"
+                               FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.Hardware.ChipsetPlatform.DisplayWithOrigin}"
+                               FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,0,12,0">
+                    <TextBlock Text="BOARD &amp; AVAILABILITY" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.Hardware.Board.DisplayWithOrigin}"
+                               FontSize="11" Margin="0,4,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding SelectedDeviceIntelligence.Hardware.DiagnosticAvailability}"
+                               FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="DIAGNOSTIC CHECKS &amp; RECOMMENDATIONS" FontSize="10" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" />
+                    <ItemsControl ItemsSource="{Binding SelectedDeviceIntelligence.Recommendations}" Margin="0,4,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,0,0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Selected Device Details Panel (Raw USB Mode) -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Margin="0,12,0,0" Padding="14,12"
+                Visibility="{Binding ShowRawUsbTable, Converter={StaticResource BoolToVis}}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="1.4*" />

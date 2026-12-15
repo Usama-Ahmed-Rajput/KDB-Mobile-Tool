@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KDBMobileTool.Core.Interfaces;
 using KDBMobileTool.Core.Models;
+using KDBMobileTool.Core.Services;
 
 namespace KDBMobileTool.Core.ViewModels;
 
@@ -15,6 +16,7 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private readonly IDispatcherService? _dispatcher;
     private readonly IFilePickerService? _filePicker;
     private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
+    private readonly IDeviceIntelligenceService _intelligenceService;
     private readonly IAppLogger _logger;
 
     [ObservableProperty]
@@ -31,6 +33,9 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
 
     [ObservableProperty]
     private string _deviceChipsetSummary = "Chipset: Unknown • COM Port: None";
+
+    [ObservableProperty]
+    private DeviceIntelligenceResult _deviceIntelligence = new();
 
     [ObservableProperty]
     private string _supportedFamiliesDisplay = string.Empty;
@@ -55,7 +60,8 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         IFastbootService? fastbootService = null,
         IDriverInspectionService? driverService = null,
         IDispatcherService? dispatcher = null,
-        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null)
+        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null,
+        IDeviceIntelligenceService? intelligenceService = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _filePicker = filePicker;
@@ -65,6 +71,7 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         _driverService = driverService;
         _dispatcher = dispatcher;
         _exportReportHandler = exportReportHandler;
+        _intelligenceService = intelligenceService ?? new DeviceIntelligenceService(registry, logger);
 
         LoadModuleForBrand(SelectedBrand);
     }
@@ -217,6 +224,8 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
 
     private void UpdateDeviceContext(UnifiedDeviceInfo? device)
     {
+        DeviceIntelligence = _intelligenceService.Analyze(device);
+
         if (device is null)
         {
             DeviceMatchStatus = "No mobile device connected.";

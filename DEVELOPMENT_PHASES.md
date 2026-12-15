@@ -68,3 +68,10 @@
   - Added read-only ADB chipset property queries (`ro.board.platform`, `ro.hardware`, `ro.boot.hardware`).
   - Implemented `DiagnosticReport`, `IDiagnosticReportService`, and `DiagnosticReportService` supporting sanitized JSON and Markdown/TXT export.
   - Integrated Chipset, COM Port, and Export Report controls into `DashboardView`, `DeviceManagerView`, and `BrandWorkspaceView`.
+
+## Phase 3.2 — Advanced Device Intelligence & Hardware Diagnostics (Current)
+- Status: **Implemented** (Phase 3.2 only)
+- Deliverables:
+  - Added `DeviceIntelligenceModels` (`IdentificationConfidence`, `PropertyOrigin`, `HardwareFieldValue`, `HardwareIntelligenceProfile`, `DiagnosticCheckItem`, `DeviceIntelligenceResult`) and `IDeviceIntelligenceService`.
+  - Implemented `DeviceIntelligenceService` with confidence scoring (`Confirmed`, `HighConfidence`, `Partial`, `Unknown`), explicit detected-vs-inferred provenance, metadata conflict detection, missing-field tracking, and actionable technician recommendations.
+  - Integrated Device Intelligence & Hardware Diagnostics panels into `DashboardView`, `DeviceManagerView`, and `BrandWorkspaceView`.

@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2-phase3.2] — 2026-12-15
+### Added
+- Added `DeviceIntelligenceModels`, `IDeviceIntelligenceService`, and `DeviceIntelligenceService` for confidence-based identification, hardware provenance (`Detected` vs `Inferred`), conflict detection, and modular read-only diagnostic recommendations.
+- Integrated Device Intelligence & Hardware Provenance panels into `DashboardView`, `DeviceManagerView`, and `BrandWorkspaceView`.
+- Added unit and DI tests (`Phase3Milestone2Tests`).
+
 ## [1.0.2-phase3.1] — 2026-12-15
 ### Added
 - Extended `UnifiedConnectionMode` (`SamsungDownloadMode`, `QualcommEdl`, `MediaTekBrom`) and added `DeviceChipsetInfo` + `SerialPortInfo` correlation.

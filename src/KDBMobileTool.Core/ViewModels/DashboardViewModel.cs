@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KDBMobileTool.Core.Interfaces;
 using KDBMobileTool.Core.Models;
+using KDBMobileTool.Core.Services;
 
 namespace KDBMobileTool.Core.ViewModels;
 
@@ -16,6 +17,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     private readonly IDispatcherService _dispatcher;
     private readonly Action<NavigationSection> _navigate;
     private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
+    private readonly IDeviceIntelligenceService _intelligenceService;
     private bool _disposed;
 
     [ObservableProperty]
@@ -45,6 +47,9 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     private ProtocolStatusInfo _fastbootStatus = new("Fastboot", "Standby (Phase 2)", "Initializing...", false);
 
+    [ObservableProperty]
+    private DeviceIntelligenceResult _deviceIntelligence = new();
+
     public DashboardViewModel(
         IDeviceManagerService deviceManager,
         IAdbService adbService,
@@ -53,7 +58,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         IDispatcherService dispatcher,
         Action<NavigationSection> navigate,
         IUnifiedDeviceMonitorService? unifiedMonitor = null,
-        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null)
+        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null,
+        IDeviceIntelligenceService? intelligenceService = null)
     {
         _deviceManager = deviceManager;
         _unifiedMonitor = unifiedMonitor;
@@ -63,6 +69,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         _dispatcher = dispatcher;
         _navigate = navigate;
         _exportReportHandler = exportReportHandler;
+        _intelligenceService = intelligenceService ?? new DeviceIntelligenceService(logger: logger);
         _dispatcher = dispatcher;
         _navigate = navigate;
 
@@ -197,6 +204,8 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         {
             UsbConnectionStatus = "No Mobile Device Connected";
         }
+
+        DeviceIntelligence = _intelligenceService.Analyze(ConnectedDevices.FirstOrDefault());
     }
 
     private void SyncRecentActivity()

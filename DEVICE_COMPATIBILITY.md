@@ -1,4 +1,4 @@
-# Device Compatibility — Phase 2.7 Release Readiness
+# Device Compatibility — Phase 3.2 Advanced Device Intelligence
 
 ## USB Enumeration Scope
 **KDB MOBILE TOOL** enumerates USB devices directly from Windows Plug and Play (`Win32_PnPEntity` where `PNPDeviceID LIKE 'USB%'`) and filters for verified mobile servicing interfaces via `MobileDeviceClassifier`.

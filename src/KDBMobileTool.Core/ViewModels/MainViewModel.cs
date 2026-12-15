@@ -17,6 +17,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly IFilePickerService? _filePicker;
     private readonly IDiagnosticReportService? _reportService;
     private readonly ISerialPortDetector? _serialPortDetector;
+    private readonly IDeviceIntelligenceService _intelligenceService;
     private bool _disposed;
 
     [ObservableProperty]
@@ -30,6 +31,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     private UnifiedDeviceInfo? _selectedDevice;
+
+    [ObservableProperty]
+    private DeviceIntelligenceResult _selectedDeviceIntelligence = new();
 
     [ObservableProperty]
     private string _connectionStatusText = "No Mobile Device";
@@ -69,7 +73,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IClipboardService? clipboardService = null,
         IManufacturerModuleRegistry? moduleRegistry = null,
         IDiagnosticReportService? reportService = null,
-        ISerialPortDetector? serialPortDetector = null)
+        ISerialPortDetector? serialPortDetector = null,
+        IDeviceIntelligenceService? intelligenceService = null)
     {
         _deviceManager = deviceManager;
         _dispatcher = dispatcher;
@@ -77,6 +82,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _filePicker = filePicker;
         _reportService = reportService;
         _serialPortDetector = serialPortDetector;
+        _intelligenceService = intelligenceService ?? new DeviceIntelligenceService(moduleRegistry, logger);
 
         if (unifiedMonitor is null)
         {
@@ -107,8 +113,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             dispatcher,
             Navigate,
             _unifiedMonitor,
-            ExportDiagnosticReportForDeviceAsync);
-        DeviceManagerViewModel = new DeviceManagerViewModel(deviceManager, dispatcher, _unifiedMonitor, ExportDiagnosticReportForDeviceAsync);
+            ExportDiagnosticReportForDeviceAsync,
+            _intelligenceService);
+        DeviceManagerViewModel = new DeviceManagerViewModel(
+            deviceManager,
+            dispatcher,
+            _unifiedMonitor,
+            ExportDiagnosticReportForDeviceAsync,
+            _intelligenceService);
         LogsViewModel = new LogsViewModel(logger, dispatcher);
         SettingsViewModel = new SettingsViewModel(settingsService, deviceManager, logger, filePicker);
         AboutViewModel = new AboutViewModel(settingsService);
@@ -120,7 +132,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             fastbootService,
             driverInspectionService,
             dispatcher,
-            ExportDiagnosticReportForDeviceAsync);
+            ExportDiagnosticReportForDeviceAsync,
+            _intelligenceService);
         AdbWorkspaceViewModel = new AdbWorkspaceViewModel(adbService, dispatcher, confirmationService);
         FastbootWorkspaceViewModel = new FastbootWorkspaceViewModel(fastbootService, dispatcher);
         ConfigurationViewModel = new ConfigurationViewModel(settingsService);
@@ -310,6 +323,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnSelectedDeviceChanged(UnifiedDeviceInfo? value)
     {
         BrandWorkspaceViewModel.ConnectedDevice = value;
+        SelectedDeviceIntelligence = _intelligenceService.Analyze(value);
     }
 
     private void OnDevicesChanged(object? sender, EventArgs e) =>
@@ -341,6 +355,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             : ConnectedDevices.FirstOrDefault();
 
         BrandWorkspaceViewModel.ConnectedDevice = SelectedDevice;
+        SelectedDeviceIntelligence = _intelligenceService.Analyze(SelectedDevice);
 
         var count = devices.Count;
         var error = _unifiedMonitor.LastError ?? _deviceManager.LastError;

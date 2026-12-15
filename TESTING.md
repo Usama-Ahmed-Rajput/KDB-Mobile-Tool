@@ -25,6 +25,7 @@ dotnet test KDBMobileTool.sln
 - Modular manufacturer architecture: all 13 DI module registrations, registry lookup, unknown OEM fallback to Universal, Apple/Android protocol separation, connection-mode capability filtering, Samsung Download Mode vs Fastboot separation, and `BrandWorkspaceViewModel` dynamic updates (`ManufacturerModuleTests`).
 - End-to-end Phase 2 integration: full DI resolution & disposal, navigation across all 10 sections and 13 brands, and USB arrival/removal propagation through `UnifiedDeviceMonitorService` to `MainViewModel` and `BrandWorkspaceViewModel` (`Phase2IntegrationTests`).
 - Phase 3.1 diagnostics & correlation: Samsung Download Mode, Qualcomm EDL, MediaTek BROM/Preloader classification, COM port extraction/correlation, ADB chipset property parsing, sanitized JSON/Markdown diagnostic report export, and cancellation/error handling (`Phase3Milestone1Tests`).
+- Phase 3.2 device intelligence & diagnostics: confidence scoring (`Confirmed`, `HighConfidence`, `Partial`, `Unknown`), detected-vs-inferred provenance, metadata conflict detection, missing fields, unauthorized ADB & missing-driver recommendations, Fastboot-only & Apple separation, cancellation, and DI resolution (`Phase3Milestone2Tests`).
 
 ## Physical Hardware Verification Checklist
 - **Not performed** in this environment unless explicitly noted with attached physical Android/iOS hardware.

@@ -110,6 +110,49 @@
             </Grid>
         </Border>
 
+        <!-- Device Intelligence & Hardware Diagnostics Summary (when a mobile device is connected) -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+                Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.9*" />
+                    <ColumnDefinition Width="1.2*" />
+                    <ColumnDefinition Width="1.1*" />
+                    <ColumnDefinition Width="1.4*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                    <TextBlock Text="IDENTIFICATION CONFIDENCE" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding DeviceIntelligence.ConfidenceDisplay}" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource StatusOkBrush}" Margin="0,3,0,0" />
+                    <TextBlock Text="{Binding DeviceIntelligence.ConfidenceReason}" FontSize="10.5"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                    <TextBlock Text="HARDWARE INTELLIGENCE" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding DeviceIntelligence.Hardware.Manufacturer.DisplayWithOrigin}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DeviceIntelligence.Hardware.ChipsetVendor.DisplayWithOrigin}" FontSize="10.5"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Margin="0,0,10,0">
+                    <TextBlock Text="PLATFORM &amp; BOOTLOADER" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding DeviceIntelligence.Hardware.AndroidVersion.DisplayWithOrigin}" FontSize="11" Margin="0,3,0,0" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DeviceIntelligence.Hardware.BootloaderState.DisplayWithOrigin}" FontSize="10.5"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="3">
+                    <TextBlock Text="DIAGNOSTIC RECOMMENDATIONS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <ItemsControl ItemsSource="{Binding DeviceIntelligence.Recommendations}" Margin="0,3,0,0">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextWrapping="Wrap" Margin="0,0,0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- Connected Mobile Devices & Recent Operations Table -->
         <Grid Grid.Row="4">
             <Grid.RowDefinitions>

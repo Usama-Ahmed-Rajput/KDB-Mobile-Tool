@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KDBMobileTool.Core.Interfaces;
 using KDBMobileTool.Core.Models;
+using KDBMobileTool.Core.Services;
 
 namespace KDBMobileTool.Core.ViewModels;
 
@@ -12,6 +13,7 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
     private readonly IUnifiedDeviceMonitorService? _unifiedMonitor;
     private readonly IDispatcherService _dispatcher;
     private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
+    private readonly IDeviceIntelligenceService _intelligenceService;
     private bool _disposed;
 
     [ObservableProperty]
@@ -19,6 +21,9 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
 
     [ObservableProperty]
     private UnifiedDeviceInfo? _selectedUnifiedDevice;
+
+    [ObservableProperty]
+    private DeviceIntelligenceResult _selectedDeviceIntelligence = new();
 
     [ObservableProperty]
     private bool _isScanning;
@@ -48,12 +53,14 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
         IDeviceManagerService deviceManager,
         IDispatcherService dispatcher,
         IUnifiedDeviceMonitorService? unifiedMonitor = null,
-        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null)
+        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null,
+        IDeviceIntelligenceService? intelligenceService = null)
     {
         _deviceManager = deviceManager;
         _unifiedMonitor = unifiedMonitor;
         _dispatcher = dispatcher;
         _exportReportHandler = exportReportHandler;
+        _intelligenceService = intelligenceService ?? new DeviceIntelligenceService();
         _deviceManager = deviceManager;
         _unifiedMonitor = unifiedMonitor;
         _dispatcher = dispatcher;
@@ -80,6 +87,11 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
     {
         ModeLabel = value ? "All USB Hardware (Advanced Diagnostics)" : "Unified Mobile Servicing Devices";
         SyncFromService();
+    }
+
+    partial void OnSelectedUnifiedDeviceChanged(UnifiedDeviceInfo? value)
+    {
+        SelectedDeviceIntelligence = _intelligenceService.Analyze(value);
     }
 
     [RelayCommand]
@@ -166,7 +178,9 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
 
         SelectedUnifiedDevice = !string.IsNullOrWhiteSpace(previousUnifiedId)
             ? UnifiedDevices.FirstOrDefault(d => d.StableId.Equals(previousUnifiedId, StringComparison.OrdinalIgnoreCase))
-            : null;
+            : UnifiedDevices.FirstOrDefault();
+
+        SelectedDeviceIntelligence = _intelligenceService.Analyze(SelectedUnifiedDevice);
 
         HasDevices = ShowAllUsbHardware ? Devices.Count > 0 : UnifiedDevices.Count > 0;
         IsScanning = _deviceManager.IsScanning || (_unifiedMonitor?.IsRefreshing ?? false);
