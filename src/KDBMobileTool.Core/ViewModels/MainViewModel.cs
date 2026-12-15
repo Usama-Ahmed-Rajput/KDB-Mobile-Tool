@@ -78,7 +78,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IDiagnosticRuleEngine? ruleEngine = null,
         IDiagnosticHistoryService? historyService = null,
         IFirmwarePackageInspector? firmwareInspector = null,
-        IFirmwareCompatibilityValidator? compatibilityValidator = null)
+        IFirmwareCompatibilityValidator? compatibilityValidator = null,
+        IServicingPreflightGuard? preflightGuard = null)
     {
         _deviceManager = deviceManager;
         _dispatcher = dispatcher;
@@ -143,7 +144,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             ExportDiagnosticReportForDeviceAsync,
             _intelligenceService,
             firmwareInspector,
-            compatibilityValidator ?? new FirmwareCompatibilityValidator());
+            compatibilityValidator ?? new FirmwareCompatibilityValidator(),
+            preflightGuard ?? new ServicingPreflightGuard(new InMemoryServicingAuditFallback(), logger));
         AdbWorkspaceViewModel = new AdbWorkspaceViewModel(adbService, dispatcher, confirmationService);
         FastbootWorkspaceViewModel = new FastbootWorkspaceViewModel(fastbootService, dispatcher);
         ConfigurationViewModel = new ConfigurationViewModel(settingsService);

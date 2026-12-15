@@ -98,3 +98,11 @@
   - Enhanced `FirmwarePackageInspector` with OTA fingerprint parsing, duplicate archive entry detection, conflicting metadata detection, and incomplete package warnings.
   - Enhanced `FirmwareCompatibilityValidator` with deterministic `MatchScore` (`0..100`), region comparison, and `ConflictingProperties` downgrade handling.
   - Integrated sanitized firmware analysis and compatibility results into `DiagnosticReportService` JSON/Markdown exports and upgraded `BrandWorkspaceView`.
+
+## Phase 3.6 — Authorized Servicing Preflight Guardrails & Audit Pipeline (Current)
+- Status: **Implemented** (Phase 3.6 only)
+- Deliverables:
+  - Added `ServicingPreflightModels` (`PreflightGateStatus`, `PreflightGateCheck`, `ServicingPreflightRequest`, `ServicingPreflightResult`, `ServicingAuditEntry`), `IServicingPreflightGuard`, and `IServicingAuditLogger`.
+  - Implemented `ServicingPreflightGuard` enforcing 5 deterministic gates (`GATE-DEV` identity lock, `GATE-DRV` driver health, `GATE-ADB` transport authorization, `GATE-FW` firmware compatibility, `GATE-AUTH` read-only phase boundary).
+  - Implemented `JsonServicingAuditLogger` with atomic JSON persistence (`%LOCALAPPDATA%\KDBMobileTool\servicing-audit.json`), corrupt-JSON recovery, and sensitive-data sanitization.
+  - Integrated `RunPreflightCheckCommand` and preflight summary into `BrandWorkspaceViewModel` and `BrandWorkspaceView.xaml`.

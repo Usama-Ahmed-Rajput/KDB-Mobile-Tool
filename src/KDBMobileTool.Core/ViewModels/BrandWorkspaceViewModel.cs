@@ -19,6 +19,7 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private readonly IDeviceIntelligenceService _intelligenceService;
     private readonly IFirmwarePackageInspector? _firmwareInspector;
     private readonly IFirmwareCompatibilityValidator _compatibilityValidator;
+    private readonly IServicingPreflightGuard? _preflightGuard;
     private readonly IAppLogger _logger;
 
     [ObservableProperty]
@@ -56,6 +57,12 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private string _selectedFirmwareFileName = "No firmware package selected";
 
     [ObservableProperty]
+    private ServicingPreflightResult? _preflightResult;
+
+    [ObservableProperty]
+    private string _preflightSummaryText = "Run Preflight to verify device lock, driver health, and firmware gates.";
+
+    [ObservableProperty]
     private string _supportedFamiliesDisplay = string.Empty;
 
     [ObservableProperty]
@@ -81,7 +88,8 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null,
         IDeviceIntelligenceService? intelligenceService = null,
         IFirmwarePackageInspector? firmwareInspector = null,
-        IFirmwareCompatibilityValidator? compatibilityValidator = null)
+        IFirmwareCompatibilityValidator? compatibilityValidator = null,
+        IServicingPreflightGuard? preflightGuard = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _filePicker = filePicker;
@@ -94,6 +102,7 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         _intelligenceService = intelligenceService ?? new DeviceIntelligenceService(registry, logger);
         _firmwareInspector = firmwareInspector;
         _compatibilityValidator = compatibilityValidator ?? new FirmwareCompatibilityValidator();
+        _preflightGuard = preflightGuard;
 
         LoadModuleForBrand(SelectedBrand);
     }
@@ -193,6 +202,49 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private void ValidateCompatibility()
     {
         CompatibilityResult = _compatibilityValidator.Validate(InspectedFirmware, ConnectedDevice, DeviceIntelligence);
+    }
+
+    [RelayCommand]
+    private async Task RunPreflightCheckAsync(CancellationToken cancellationToken)
+    {
+        if (_preflightGuard is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var request = new ServicingPreflightRequest(
+                $"{SelectedBrand.DisplayName} Servicing Preflight",
+                ConnectedDevice,
+                DeviceIntelligence,
+                InspectedFirmware,
+                InspectedFirmware is not null ? CompatibilityResult : null,
+                IsReadOnlyOperation: true);
+
+            var result = await _preflightGuard.EvaluateAsync(request, cancellationToken).ConfigureAwait(false);
+            if (_dispatcher is not null)
+            {
+                _dispatcher.Invoke(() =>
+                {
+                    PreflightResult = result;
+                    PreflightSummaryText = result.Summary;
+                });
+            }
+            else
+            {
+                PreflightResult = result;
+                PreflightSummaryText = result.Summary;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning("Preflight", "Preflight evaluation cancelled.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Preflight", "Preflight evaluation failed.", ex);
+        }
     }
 
     [RelayCommand]

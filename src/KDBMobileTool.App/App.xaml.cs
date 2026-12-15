@@ -72,6 +72,8 @@ public partial class App : Application
         services.AddSingleton<IDiagnosticHistoryService, JsonDiagnosticHistoryService>();
         services.AddSingleton<IFirmwarePackageInspector, FirmwarePackageInspector>();
         services.AddSingleton<IFirmwareCompatibilityValidator, FirmwareCompatibilityValidator>();
+        services.AddSingleton<IServicingAuditLogger, JsonServicingAuditLogger>();
+        services.AddSingleton<IServicingPreflightGuard, ServicingPreflightGuard>();
         services.AddSingleton<IDeviceManagerService, DeviceManagerService>();
         services.AddSingleton<IAdbService, AdbService>();
         services.AddSingleton<IFastbootService, FastbootService>();

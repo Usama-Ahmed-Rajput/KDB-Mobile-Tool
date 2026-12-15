@@ -188,12 +188,16 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                        <StackPanel Orientation="Horizontal">
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
                             <Button Content="Flash Firmware (Disabled — Read-Only Phase)" IsEnabled="False"
-                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0" />
+                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
                             <Button Content="Re-Validate" Command="{Binding ValidateCompatibilityCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                            <Button Content="Run Preflight" Command="{Binding RunPreflightCheckCommand}"
                                     Style="{StaticResource SecondaryButtonStyle}" />
                         </StackPanel>
+                        <TextBlock Text="{Binding PreflightSummaryText}" FontSize="9.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
             </Grid>

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2-phase3.6] — 2026-12-15
+### Added
+- Added `ServicingPreflightModels`, `IServicingPreflightGuard`, `ServicingPreflightGuard`, `IServicingAuditLogger`, `InMemoryServicingAuditFallback`, and `JsonServicingAuditLogger`.
+- Enforced 5 deterministic preflight gates (`GATE-DEV`, `GATE-DRV`, `GATE-ADB`, `GATE-FW`, `GATE-AUTH`) blocking all write/flash operations in Phase 3.6 and logging sanitized audit entries.
+- Integrated `RunPreflightCheckCommand` and `PreflightSummaryText` into `BrandWorkspaceViewModel` and `BrandWorkspaceView.xaml`.
+- Added unit and DI tests (`Phase3Milestone6Tests`).
+
 ## [1.0.2-phase3.5] — 2026-12-15
 ### Added
 - Extended `FirmwarePackageMetadata` and `FirmwarePackageInspector` with Android version, security patch level, build fingerprint, build number, region, `DetectedImages`, `FieldOrigins` provenance, and duplicate/conflict/incomplete package checks.

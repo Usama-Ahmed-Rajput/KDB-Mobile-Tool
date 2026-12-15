@@ -13,5 +13,5 @@
 - Unit test suite covering core state, ViewModels, navigation, error handling, and logging.
 
 ## Future Phases (Not Implemented in Phase 1)
-- **Phase 2–3.5 (Completed)**: Authorized read-only ADB/Fastboot transport, unified device monitoring, driver inspection, 13 modular manufacturer workspaces, chipset/COM detection, device intelligence, diagnostic rule engine & history, and offline firmware inspection & compatibility validation.
+- **Phase 2–3.6 (Completed)**: Authorized read-only ADB/Fastboot transport, unified device monitoring, driver inspection, 13 modular manufacturer workspaces, chipset/COM detection, device intelligence, diagnostic rule engine & history, offline firmware inspection & compatibility validation, and servicing preflight guardrails & audit pipeline.
 - **Phase 4+**: Authorized servicing execution workflows (subject to strict preflight guardrails and manufacturer authorization).
