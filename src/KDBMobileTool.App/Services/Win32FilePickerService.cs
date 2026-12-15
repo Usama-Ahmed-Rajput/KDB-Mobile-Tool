@@ -10,7 +10,7 @@ public sealed class Win32FilePickerService : IFilePickerService
         var dialog = new OpenFileDialog
         {
             Title = "Select Firmware / Package File (Preparation Only)",
-            Filter = "Firmware & Archive Files (*.zip;*.tar;*.md5;*.bin;*.img;*.xml)|*.zip;*.tar;*.md5;*.bin;*.img;*.xml|All Files (*.*)|*.*",
+            Filter = "Firmware & Archive Files (*.zip;*.tar;*.md5;*.bin;*.img;*.xml;*.txt)|*.zip;*.tar;*.md5;*.bin;*.img;*.xml;*.txt|All Files (*.*)|*.*",
             CheckFileExists = true
         };
 

@@ -17,6 +17,8 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private readonly IFilePickerService? _filePicker;
     private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
     private readonly IDeviceIntelligenceService _intelligenceService;
+    private readonly IFirmwarePackageInspector? _firmwareInspector;
+    private readonly IFirmwareCompatibilityValidator _compatibilityValidator;
     private readonly IAppLogger _logger;
 
     [ObservableProperty]
@@ -36,6 +38,22 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
 
     [ObservableProperty]
     private DeviceIntelligenceResult _deviceIntelligence = new();
+
+    [ObservableProperty]
+    private FirmwarePackageMetadata? _inspectedFirmware;
+
+    [ObservableProperty]
+    private CompatibilityCheckResult _compatibilityResult = new()
+    {
+        Verdict = CompatibilityVerdict.InsufficientData,
+        Explanation = "Select and inspect a firmware package to validate device compatibility."
+    };
+
+    [ObservableProperty]
+    private bool _isInspectingFirmware;
+
+    [ObservableProperty]
+    private string _selectedFirmwareFileName = "No firmware package selected";
 
     [ObservableProperty]
     private string _supportedFamiliesDisplay = string.Empty;
@@ -61,7 +79,9 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         IDriverInspectionService? driverService = null,
         IDispatcherService? dispatcher = null,
         Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null,
-        IDeviceIntelligenceService? intelligenceService = null)
+        IDeviceIntelligenceService? intelligenceService = null,
+        IFirmwarePackageInspector? firmwareInspector = null,
+        IFirmwareCompatibilityValidator? compatibilityValidator = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _filePicker = filePicker;
@@ -72,6 +92,8 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         _dispatcher = dispatcher;
         _exportReportHandler = exportReportHandler;
         _intelligenceService = intelligenceService ?? new DeviceIntelligenceService(registry, logger);
+        _firmwareInspector = firmwareInspector;
+        _compatibilityValidator = compatibilityValidator ?? new FirmwareCompatibilityValidator();
 
         LoadModuleForBrand(SelectedBrand);
     }
@@ -96,23 +118,99 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
             : Task.CompletedTask;
 
     [RelayCommand]
+    private async Task SelectFirmwareAsync(CancellationToken cancellationToken)
+    {
+        var path = _filePicker?.PickFirmwareFile();
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            SelectedFirmwarePath = path;
+            SelectedFirmwareFileName = Path.GetFileName(path);
+            HasFirmwareSelected = true;
+            _logger.LogInfo("Workspace", $"Selected firmware package for inspection ({SelectedBrand.DisplayName}): {SelectedFirmwareFileName}");
+            await InspectFirmwareAsync(cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    [RelayCommand]
     private void SelectFirmwareFile()
     {
         var path = _filePicker?.PickFirmwareFile();
         if (!string.IsNullOrWhiteSpace(path))
         {
             SelectedFirmwarePath = path;
+            SelectedFirmwareFileName = Path.GetFileName(path);
             HasFirmwareSelected = true;
-            _logger.LogInfo("Workspace", $"Selected firmware path for preparation ({SelectedBrand.DisplayName}): {Path.GetFileName(path)}");
+            _logger.LogInfo("Workspace", $"Selected firmware path for preparation ({SelectedBrand.DisplayName}): {SelectedFirmwareFileName}");
+            _ = InspectFirmwareAsync(CancellationToken.None);
         }
     }
 
     [RelayCommand]
-    private void ClearFirmwareFile()
+    private async Task InspectFirmwareAsync(CancellationToken cancellationToken)
+    {
+        if (!HasFirmwareSelected || string.IsNullOrWhiteSpace(SelectedFirmwarePath) || _firmwareInspector is null)
+        {
+            return;
+        }
+
+        IsInspectingFirmware = true;
+        try
+        {
+            var metadata = await _firmwareInspector.InspectAsync(SelectedFirmwarePath, cancellationToken).ConfigureAwait(false);
+            _dispatcher?.Invoke(() =>
+            {
+                InspectedFirmware = metadata;
+                ValidateCompatibility();
+            });
+            if (_dispatcher is null)
+            {
+                InspectedFirmware = metadata;
+                ValidateCompatibility();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning("Firmware", "Firmware inspection cancelled.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Firmware", "Firmware inspection failed.", ex);
+        }
+        finally
+        {
+            if (_dispatcher is not null)
+            {
+                _dispatcher.Invoke(() => IsInspectingFirmware = false);
+            }
+            else
+            {
+                IsInspectingFirmware = false;
+            }
+        }
+    }
+
+    [RelayCommand]
+    private void ValidateCompatibility()
+    {
+        CompatibilityResult = _compatibilityValidator.Validate(InspectedFirmware, ConnectedDevice, DeviceIntelligence);
+    }
+
+    [RelayCommand]
+    private void ClearFirmware()
     {
         SelectedFirmwarePath = "No firmware package selected";
+        SelectedFirmwareFileName = "No firmware package selected";
         HasFirmwareSelected = false;
+        InspectedFirmware = null;
+        CompatibilityResult = new CompatibilityCheckResult
+        {
+            Verdict = CompatibilityVerdict.InsufficientData,
+            Explanation = "Select and inspect a firmware package to validate device compatibility."
+        };
     }
+
+    [RelayCommand]
+    private void ClearFirmwareFile() => ClearFirmware();
 
     [RelayCommand]
     private async Task RunDiagnosticAsync(ManufacturerCapability? capability, CancellationToken cancellationToken)
@@ -225,6 +323,10 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private void UpdateDeviceContext(UnifiedDeviceInfo? device)
     {
         DeviceIntelligence = _intelligenceService.Analyze(device);
+        if (InspectedFirmware is not null)
+        {
+            ValidateCompatibility();
+        }
 
         if (device is null)
         {

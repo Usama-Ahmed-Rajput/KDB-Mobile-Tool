@@ -110,35 +110,69 @@
                     </DockPanel>
                 </Border>
 
-                <!-- Firmware Selection & Flashing Preparation -->
+                <!-- Firmware Inspection & Compatibility Validation (Read-Only) -->
                 <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="12,10"
                         Visibility="{Binding SelectedBrand.SupportsFirmwareSelection, Converter={StaticResource BoolToVis}}">
                     <StackPanel>
-                        <TextBlock Text="FIRMWARE PREPARATION (PHASE 3+)" FontSize="9.5" FontWeight="SemiBold"
-                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+                        <Grid Margin="0,0,0,6">
+                            <TextBlock Text="FIRMWARE INSPECTION &amp; COMPATIBILITY (READ-ONLY)" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding CompatibilityResult.VerdictDisplay}" FontSize="10" FontWeight="SemiBold"
+                                       Foreground="{StaticResource StatusWarnBrush}" HorizontalAlignment="Right" />
+                        </Grid>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}"
                                     BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
                                     CornerRadius="3" Padding="8,4" Margin="0,0,6,0">
-                                <TextBlock Text="{Binding SelectedFirmwarePath}" FontFamily="Consolas" FontSize="10.5"
+                                <TextBlock Text="{Binding SelectedFirmwareFileName}" FontFamily="Consolas" FontSize="10.5"
                                            Foreground="{StaticResource TextSecondaryBrush}"
-                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                           ToolTip="{Binding SelectedFirmwarePath}" />
                             </Border>
-                            <Button Grid.Column="1" Content="Browse..." Command="{Binding SelectFirmwareFileCommand}"
+                            <Button Grid.Column="1" Content="Browse..." Command="{Binding SelectFirmwareCommand}"
                                     Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
-                            <Button Grid.Column="2" Content="Clear" Command="{Binding ClearFirmwareFileCommand}"
+                            <Button Grid.Column="2" Content="Inspect" Command="{Binding InspectFirmwareCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                            <Button Grid.Column="3" Content="Clear" Command="{Binding ClearFirmwareCommand}"
                                     Style="{StaticResource SecondaryButtonStyle}" />
                         </Grid>
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                <TextBlock Text="FORMAT / INTEGRITY" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding InspectedFirmware.FormatDisplay, TargetNullValue=-}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding InspectedFirmware.IntegrityStatus, TargetNullValue=-}" FontSize="10"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Margin="0,0,6,0">
+                                <TextBlock Text="TARGET OEM / MODEL" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding InspectedFirmware.Manufacturer, TargetNullValue=-}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding InspectedFirmware.Model, TargetNullValue=-}" FontSize="10"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="BOARD / PLATFORM" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="{Binding InspectedFirmware.BoardOrPlatformDisplay, TargetNullValue=-}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding CompatibilityResult.Explanation}" FontSize="10"
+                                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding CompatibilityResult.Explanation}" />
+                            </StackPanel>
+                        </Grid>
                         <StackPanel Orientation="Horizontal">
-                            <Button Content="Flash Firmware (Unavailable — Phase 3+)" IsEnabled="False"
+                            <Button Content="Flash Firmware (Disabled — Read-Only Phase)" IsEnabled="False"
                                     Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0" />
-                            <TextBlock Text="{Binding FuturePhaseNotice}" Style="{StaticResource MutedLabelStyle}"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Button Content="Re-Validate" Command="{Binding ValidateCompatibilityCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" />
                         </StackPanel>
                     </StackPanel>
                 </Border>

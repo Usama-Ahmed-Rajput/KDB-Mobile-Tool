@@ -1,4 +1,4 @@
-# Known Limitations — Phase 3.3
+# Known Limitations — Phase 3.4
 
 1. **No Physical Hardware Verification**: Automated tests use deterministic mocks and fakes because physical Android/iOS handsets were not attached during automated verification.
 2. **Low-Level Boot Protocols Remain Read-Only**: Qualcomm EDL (Firehose), MediaTek BROM/Preloader (DA/SLA/DAA), and Samsung Download Mode (Odin/Loke) are detected read-only at the Windows USB/COM layer; active protocol handshakes and firmware flashing belong to later milestones/phases.

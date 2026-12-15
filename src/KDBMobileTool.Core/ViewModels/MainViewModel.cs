@@ -76,7 +76,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ISerialPortDetector? serialPortDetector = null,
         IDeviceIntelligenceService? intelligenceService = null,
         IDiagnosticRuleEngine? ruleEngine = null,
-        IDiagnosticHistoryService? historyService = null)
+        IDiagnosticHistoryService? historyService = null,
+        IFirmwarePackageInspector? firmwareInspector = null,
+        IFirmwareCompatibilityValidator? compatibilityValidator = null)
     {
         _deviceManager = deviceManager;
         _dispatcher = dispatcher;
@@ -139,7 +141,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             driverInspectionService,
             dispatcher,
             ExportDiagnosticReportForDeviceAsync,
-            _intelligenceService);
+            _intelligenceService,
+            firmwareInspector,
+            compatibilityValidator ?? new FirmwareCompatibilityValidator());
         AdbWorkspaceViewModel = new AdbWorkspaceViewModel(adbService, dispatcher, confirmationService);
         FastbootWorkspaceViewModel = new FastbootWorkspaceViewModel(fastbootService, dispatcher);
         ConfigurationViewModel = new ConfigurationViewModel(settingsService);

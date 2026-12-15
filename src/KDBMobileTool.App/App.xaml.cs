@@ -6,6 +6,7 @@ using KDBMobileTool.Core.Services;
 using KDBMobileTool.Core.ViewModels;
 using KDBMobileTool.Infrastructure.Android;
 using KDBMobileTool.Infrastructure.Execution;
+using KDBMobileTool.Infrastructure.Firmware;
 using KDBMobileTool.Infrastructure.Logging;
 using KDBMobileTool.Infrastructure.Manufacturers;
 using KDBMobileTool.Infrastructure.Services;
@@ -69,6 +70,8 @@ public partial class App : Application
         services.AddSingleton<IDeviceIntelligenceService, DeviceIntelligenceService>();
         services.AddSingleton<IDiagnosticRuleEngine, DiagnosticRuleEngine>();
         services.AddSingleton<IDiagnosticHistoryService, JsonDiagnosticHistoryService>();
+        services.AddSingleton<IFirmwarePackageInspector, FirmwarePackageInspector>();
+        services.AddSingleton<IFirmwareCompatibilityValidator, FirmwareCompatibilityValidator>();
         services.AddSingleton<IDeviceManagerService, DeviceManagerService>();
         services.AddSingleton<IAdbService, AdbService>();
         services.AddSingleton<IFastbootService, FastbootService>();

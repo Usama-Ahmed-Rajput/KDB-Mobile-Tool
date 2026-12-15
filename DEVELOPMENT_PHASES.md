@@ -82,3 +82,11 @@
   - Implemented `DiagnosticRuleEngine` with unique check IDs (`USB-*`, `ADB-*`, `FB-*`, `DRV-*`, `COM-*`, `CHIP-*`, `META-*`, `OEM-*`), 4 severity levels, single-flight concurrency protection, and OEM-aware recommendations.
   - Implemented `JsonDiagnosticHistoryService` for sanitized, atomic local persistence of diagnostic sessions (`%LOCALAPPDATA%\KDBMobileTool\diagnostic-history.json`).
   - Added dedicated `DiagnosticsView` & `DiagnosticsViewModel` with severity filtering, result evidence inspector, recommendations, history browsing/search, cancellation, and integrated JSON/Markdown report export.
+
+## Phase 3.4 — Offline Firmware Package Inspection & Device Compatibility Validation (Current)
+- Status: **Implemented** (Phase 3.4 only)
+- Deliverables:
+  - Added `FirmwareModels` (`FirmwarePackageFormat`, `FirmwarePackageMetadata`, `FirmwareValidationIssue`, `CompatibilityVerdict`, `CompatibilityCheckResult`), `IFirmwarePackageInspector`, and `IFirmwareCompatibilityValidator`.
+  - Implemented streaming, read-only `FirmwarePackageInspector` for Android Fastboot ZIP (`android-info.txt`), Android OTA ZIP (`payload_properties.txt` / metadata), Samsung `.tar.md5` (TAR header + MD5 verification), Qualcomm XML (`rawprogram*.xml` / `patch*.xml`), and MediaTek `scatter.txt`, with ZIP Slip, size/entry-count, and XXE protections.
+  - Implemented `FirmwareCompatibilityValidator` enforcing exact/partial/mismatch/insufficient-data verdicts and rejecting manufacturer-only matching.
+  - Upgraded `BrandWorkspaceViewModel` and `BrandWorkspaceView.xaml` with offline firmware inspection & compatibility validation while keeping firmware flashing disabled.

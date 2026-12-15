@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.2-phase3.4] — 2026-12-15
+### Added
+- Added `FirmwareModels`, `IFirmwarePackageInspector`, `FirmwarePackageInspector`, `IFirmwareCompatibilityValidator`, and `FirmwareCompatibilityValidator` for offline, read-only firmware metadata inspection and device compatibility validation.
+- Upgraded `BrandWorkspaceViewModel` and `BrandWorkspaceView.xaml` with package inspection, integrity status, and compatibility verdict display (flashing remains disabled).
+- Added unit and DI tests (`Phase3Milestone4Tests`).
+
 ## [1.0.2-phase3.3] — 2026-12-15
 ### Added
 - Added `AdvancedDiagnosticModels`, `IDiagnosticRuleEngine`, `DiagnosticRuleEngine`, `IDiagnosticHistoryService`, and `JsonDiagnosticHistoryService` with atomic, sanitized local history persistence.
