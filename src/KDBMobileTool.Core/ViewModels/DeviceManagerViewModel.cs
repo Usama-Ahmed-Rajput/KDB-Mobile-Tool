@@ -9,11 +9,15 @@ namespace KDBMobileTool.Core.ViewModels;
 public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposable
 {
     private readonly IDeviceManagerService _deviceManager;
+    private readonly IUnifiedDeviceMonitorService? _unifiedMonitor;
     private readonly IDispatcherService _dispatcher;
     private bool _disposed;
 
     [ObservableProperty]
     private UsbDeviceInfo? _selectedDevice;
+
+    [ObservableProperty]
+    private UnifiedDeviceInfo? _selectedUnifiedDevice;
 
     [ObservableProperty]
     private bool _isScanning;
@@ -34,25 +38,43 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
     private bool _showAllUsbHardware;
 
     [ObservableProperty]
-    private string _modeLabel = "Mobile Servicing Devices";
+    private string _modeLabel = "Unified Mobile Servicing Devices";
 
     [ObservableProperty]
     private string _lastRefreshedDisplay = "Not yet scanned";
 
     public DeviceManagerViewModel(
         IDeviceManagerService deviceManager,
-        IDispatcherService dispatcher)
+        IDispatcherService dispatcher,
+        IUnifiedDeviceMonitorService? unifiedMonitor = null)
     {
         _deviceManager = deviceManager;
+        _unifiedMonitor = unifiedMonitor;
         _dispatcher = dispatcher;
 
         _deviceManager.DevicesChanged += OnDevicesChanged;
         _deviceManager.ErrorOccurred += OnErrorOccurred;
 
+        if (_unifiedMonitor is not null)
+        {
+            _unifiedMonitor.DevicesChanged += OnDevicesChanged;
+            _unifiedMonitor.ErrorOccurred += OnErrorOccurred;
+        }
+
         SyncFromService();
     }
 
     public ObservableCollection<UsbDeviceInfo> Devices { get; } = [];
+    public ObservableCollection<UnifiedDeviceInfo> UnifiedDevices { get; } = [];
+
+    public bool ShowUnifiedTable => !ShowAllUsbHardware && HasDevices;
+    public bool ShowRawUsbTable => ShowAllUsbHardware && HasDevices;
+
+    partial void OnShowAllUsbHardwareChanged(bool value)
+    {
+        ModeLabel = value ? "All USB Hardware (Advanced Diagnostics)" : "Unified Mobile Servicing Devices";
+        SyncFromService();
+    }
 
     [RelayCommand]
     private async Task RefreshAsync(CancellationToken cancellationToken)
@@ -62,6 +84,10 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
         try
         {
             await _deviceManager.RefreshAsync(cancellationToken).ConfigureAwait(false);
+            if (_unifiedMonitor is not null)
+            {
+                await _unifiedMonitor.RefreshAsync(cancellationToken).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -81,44 +107,76 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
             UpdateEmptyState();
         });
 
-    partial void OnShowAllUsbHardwareChanged(bool value)
-    {
-        ModeLabel = value ? "All USB Hardware (Advanced Diagnostics)" : "Mobile Servicing Devices";
-        SyncFromService();
-    }
-
     private void SyncFromService()
     {
         var previousSelectedId = SelectedDevice?.DeviceId;
-        var currentDevices = ShowAllUsbHardware
+        var previousUnifiedId = SelectedUnifiedDevice?.StableId;
+
+        var rawDevices = ShowAllUsbHardware
             ? _deviceManager.AllUsbDevices
             : _deviceManager.ConnectedDevices;
 
         Devices.Clear();
-        foreach (var device in currentDevices)
+        foreach (var device in rawDevices)
         {
             Devices.Add(device);
         }
 
-        if (!string.IsNullOrWhiteSpace(previousSelectedId))
+        SelectedDevice = !string.IsNullOrWhiteSpace(previousSelectedId)
+            ? Devices.FirstOrDefault(d => d.DeviceId.Equals(previousSelectedId, StringComparison.OrdinalIgnoreCase))
+            : null;
+
+        UnifiedDevices.Clear();
+        if (_unifiedMonitor is not null)
         {
-            SelectedDevice = Devices.FirstOrDefault(d =>
-                d.DeviceId.Equals(previousSelectedId, StringComparison.OrdinalIgnoreCase));
+            foreach (var u in _unifiedMonitor.Devices)
+            {
+                UnifiedDevices.Add(u);
+            }
+        }
+        else
+        {
+            foreach (var usb in _deviceManager.ConnectedDevices)
+            {
+                UnifiedDevices.Add(new UnifiedDeviceInfo
+                {
+                    StableId = $"usb:{usb.DeviceId}",
+                    UsbInfo = usb,
+                    Manufacturer = usb.Manufacturer,
+                    Model = usb.Name,
+                    ConnectionMode = UnifiedConnectionMode.UsbMtp,
+                    ConnectionStatus = usb.Status,
+                    FirstDetectedAt = usb.DetectedAt,
+                    LastUpdatedAt = usb.DetectedAt
+                });
+            }
         }
 
-        HasDevices = Devices.Count > 0;
-        IsScanning = _deviceManager.IsScanning;
-        HasError = !string.IsNullOrWhiteSpace(_deviceManager.LastError);
-        ErrorMessage = _deviceManager.LastError;
-        LastRefreshedDisplay = _deviceManager.LastRefreshedAt.HasValue
-            ? _deviceManager.LastRefreshedAt.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
+        SelectedUnifiedDevice = !string.IsNullOrWhiteSpace(previousUnifiedId)
+            ? UnifiedDevices.FirstOrDefault(d => d.StableId.Equals(previousUnifiedId, StringComparison.OrdinalIgnoreCase))
+            : null;
+
+        HasDevices = ShowAllUsbHardware ? Devices.Count > 0 : UnifiedDevices.Count > 0;
+        IsScanning = _deviceManager.IsScanning || (_unifiedMonitor?.IsRefreshing ?? false);
+        ErrorMessage = _unifiedMonitor?.LastError ?? _deviceManager.LastError;
+        HasError = !string.IsNullOrWhiteSpace(ErrorMessage);
+
+        var lastTime = _unifiedMonitor?.LastUpdatedAt ?? _deviceManager.LastRefreshedAt;
+        LastRefreshedDisplay = lastTime.HasValue
+            ? lastTime.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")
             : "Not yet scanned";
 
         UpdateEmptyState();
+        OnPropertyChanged(nameof(ShowUnifiedTable));
+        OnPropertyChanged(nameof(ShowRawUsbTable));
     }
 
-    private void UpdateEmptyState() =>
+    private void UpdateEmptyState()
+    {
         IsEmpty = !HasDevices && !HasError && !IsScanning;
+        OnPropertyChanged(nameof(ShowUnifiedTable));
+        OnPropertyChanged(nameof(ShowRawUsbTable));
+    }
 
     public void Dispose()
     {
@@ -130,5 +188,11 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
         _disposed = true;
         _deviceManager.DevicesChanged -= OnDevicesChanged;
         _deviceManager.ErrorOccurred -= OnErrorOccurred;
+
+        if (_unifiedMonitor is not null)
+        {
+            _unifiedMonitor.DevicesChanged -= OnDevicesChanged;
+            _unifiedMonitor.ErrorOccurred -= OnErrorOccurred;
+        }
     }
 }

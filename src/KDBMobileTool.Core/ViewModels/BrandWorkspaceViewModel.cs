@@ -1,0 +1,225 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using KDBMobileTool.Core.Interfaces;
+using KDBMobileTool.Core.Models;
+
+namespace KDBMobileTool.Core.ViewModels;
+
+public sealed partial class BrandWorkspaceViewModel : ObservableObject
+{
+    private readonly IManufacturerModuleRegistry? _registry;
+    private readonly IAdbService? _adbService;
+    private readonly IFastbootService? _fastbootService;
+    private readonly IDriverInspectionService? _driverService;
+    private readonly IDispatcherService? _dispatcher;
+    private readonly IFilePickerService? _filePicker;
+    private readonly IAppLogger _logger;
+
+    [ObservableProperty]
+    private BrandProfile _selectedBrand = BrandCatalog.All[0];
+
+    [ObservableProperty]
+    private IManufacturerModule? _activeModule;
+
+    [ObservableProperty]
+    private UnifiedDeviceInfo? _connectedDevice;
+
+    [ObservableProperty]
+    private string _deviceMatchStatus = "No mobile device connected.";
+
+    [ObservableProperty]
+    private string _supportedFamiliesDisplay = string.Empty;
+
+    [ObservableProperty]
+    private string _selectedFirmwarePath = "No firmware package selected";
+
+    [ObservableProperty]
+    private bool _hasFirmwareSelected;
+
+    [ObservableProperty]
+    private string _diagnosticResultMessage = "Select a read-only diagnostic when a compatible device is connected.";
+
+    [ObservableProperty]
+    private bool _isRunningDiagnostic;
+
+    public BrandWorkspaceViewModel(
+        IAppLogger logger,
+        IFilePickerService? filePicker = null,
+        IManufacturerModuleRegistry? registry = null,
+        IAdbService? adbService = null,
+        IFastbootService? fastbootService = null,
+        IDriverInspectionService? driverService = null,
+        IDispatcherService? dispatcher = null)
+    {
+        _logger = logger ?? throw new ArgumentNullException(nameof(logger));
+        _filePicker = filePicker;
+        _registry = registry;
+        _adbService = adbService;
+        _fastbootService = fastbootService;
+        _driverService = driverService;
+        _dispatcher = dispatcher;
+
+        LoadModuleForBrand(SelectedBrand);
+    }
+
+    public ObservableCollection<ManufacturerProtocolSupport> Protocols { get; } = [];
+    public ObservableCollection<ManufacturerCapability> AvailableCapabilities { get; } = [];
+    public ObservableCollection<ManufacturerCapability> UnavailableCapabilities { get; } = [];
+
+    public bool IsServicingEnabled => false;
+    public string FuturePhaseNotice => "Firmware flashing & destructive servicing are disabled in Phase 2 (Phase 3+).";
+
+    partial void OnSelectedBrandChanged(BrandProfile value) =>
+        LoadModuleForBrand(value);
+
+    partial void OnConnectedDeviceChanged(UnifiedDeviceInfo? value) =>
+        UpdateDeviceContext(value);
+
+    [RelayCommand]
+    private void SelectFirmwareFile()
+    {
+        var path = _filePicker?.PickFirmwareFile();
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            SelectedFirmwarePath = path;
+            HasFirmwareSelected = true;
+            _logger.LogInfo("Workspace", $"Selected firmware path for preparation ({SelectedBrand.DisplayName}): {Path.GetFileName(path)}");
+        }
+    }
+
+    [RelayCommand]
+    private void ClearFirmwareFile()
+    {
+        SelectedFirmwarePath = "No firmware package selected";
+        HasFirmwareSelected = false;
+    }
+
+    [RelayCommand]
+    private async Task RunDiagnosticAsync(ManufacturerCapability? capability, CancellationToken cancellationToken)
+    {
+        if (capability is null || !capability.IsActionAvailable)
+        {
+            return;
+        }
+
+        IsRunningDiagnostic = true;
+        DiagnosticResultMessage = $"Running {capability.Name}...";
+
+        try
+        {
+            switch (capability.Id)
+            {
+                case "diag.usb_driver" when _driverService is not null:
+                    var drv = await _driverService.InspectDriversAsync(includeAllUsb: false, cancellationToken).ConfigureAwait(false);
+                    SetDiagnosticMessage(drv.Message);
+                    break;
+                case "diag.adb_props" when _adbService is not null:
+                    var adb = await _adbService.EnumerateDevicesAsync(fetchProperties: true, cancellationToken).ConfigureAwait(false);
+                    SetDiagnosticMessage(adb.Message);
+                    break;
+                case "diag.fastboot_vars" when _fastbootService is not null:
+                    var fb = await _fastbootService.EnumerateDevicesAsync(fetchDetails: true, cancellationToken).ConfigureAwait(false);
+                    SetDiagnosticMessage(fb.Message);
+                    break;
+                default:
+                    SetDiagnosticMessage("Diagnostic service not available in this context.");
+                    break;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            SetDiagnosticMessage("Diagnostic cancelled.");
+        }
+        catch (Exception ex)
+        {
+            SetDiagnosticMessage($"Diagnostic failed: {ex.Message}");
+            _logger.LogError("Module", $"Diagnostic '{capability.Id}' failed.", ex);
+        }
+        finally
+        {
+            if (_dispatcher is not null)
+            {
+                _dispatcher.Invoke(() => IsRunningDiagnostic = false);
+            }
+            else
+            {
+                IsRunningDiagnostic = false;
+            }
+        }
+    }
+
+    private void SetDiagnosticMessage(string message)
+    {
+        if (_dispatcher is not null)
+        {
+            _dispatcher.Invoke(() => DiagnosticResultMessage = message);
+        }
+        else
+        {
+            DiagnosticResultMessage = message;
+        }
+    }
+
+    private void LoadModuleForBrand(BrandProfile? brand)
+    {
+        if (brand is null)
+        {
+            return;
+        }
+
+        var module = _registry?.GetByBrandId(brand.Id);
+        ActiveModule = module;
+
+        Protocols.Clear();
+        AvailableCapabilities.Clear();
+        UnavailableCapabilities.Clear();
+
+        if (module is not null)
+        {
+            SupportedFamiliesDisplay = string.Join(", ", module.SupportedDeviceFamilies);
+            foreach (var p in module.SupportedProtocols)
+            {
+                Protocols.Add(p);
+            }
+
+            foreach (var c in module.Capabilities)
+            {
+                if (c.IsActionAvailable)
+                {
+                    AvailableCapabilities.Add(c);
+                }
+                else
+                {
+                    UnavailableCapabilities.Add(c);
+                }
+            }
+        }
+        else
+        {
+            SupportedFamiliesDisplay = brand.TargetPlatform;
+        }
+
+        UpdateDeviceContext(ConnectedDevice);
+    }
+
+    private void UpdateDeviceContext(UnifiedDeviceInfo? device)
+    {
+        if (device is null)
+        {
+            DeviceMatchStatus = "No mobile device connected.";
+            return;
+        }
+
+        if (ActiveModule is not null && ActiveModule.MatchesDevice(device))
+        {
+            DeviceMatchStatus = $"Matched connected {device.DisplayName} ({device.ConnectionModeDisplay}) to {ActiveModule.DisplayName} module.";
+            return;
+        }
+
+        var resolved = _registry?.ResolveForDevice(device);
+        DeviceMatchStatus = resolved is not null
+            ? $"Connected device '{device.DisplayName}' belongs to {resolved.DisplayName} (currently viewing {SelectedBrand.DisplayName})."
+            : $"Connected device: {device.DisplayName} ({device.ConnectionModeDisplay}).";
+    }
+}

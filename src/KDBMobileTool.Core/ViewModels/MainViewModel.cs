@@ -3,12 +3,15 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using KDBMobileTool.Core.Interfaces;
 using KDBMobileTool.Core.Models;
+using KDBMobileTool.Core.Services;
 
 namespace KDBMobileTool.Core.ViewModels;
 
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private readonly IDeviceManagerService _deviceManager;
+    private readonly IUnifiedDeviceMonitorService _unifiedMonitor;
+    private readonly bool _ownsUnifiedMonitor;
     private readonly IDispatcherService _dispatcher;
     private readonly IAppLogger _logger;
     private bool _disposed;
@@ -23,7 +26,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private BrandProfile _selectedBrand = BrandCatalog.All[0];
 
     [ObservableProperty]
-    private UsbDeviceInfo? _selectedDevice;
+    private UnifiedDeviceInfo? _selectedDevice;
 
     [ObservableProperty]
     private string _connectionStatusText = "No Mobile Device";
@@ -38,7 +41,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private string _activeModuleTitle = "Device Overview";
 
     [ObservableProperty]
-    private string _activeModuleStatus = "Active (Phase 1.4)";
+    private string _activeModuleStatus = "Active";
 
     [ObservableProperty]
     private string _activeModuleDescription = "Real-time mobile USB detection and workstation readiness.";
@@ -56,11 +59,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ISettingsService settingsService,
         IDispatcherService dispatcher,
         IAppLogger logger,
-        IFilePickerService? filePicker = null)
+        IFilePickerService? filePicker = null,
+        IConfirmationService? confirmationService = null,
+        IUnifiedDeviceMonitorService? unifiedMonitor = null,
+        IDriverInspectionService? driverInspectionService = null,
+        IClipboardService? clipboardService = null,
+        IManufacturerModuleRegistry? moduleRegistry = null)
     {
         _deviceManager = deviceManager;
         _dispatcher = dispatcher;
         _logger = logger;
+
+        if (unifiedMonitor is null)
+        {
+            _unifiedMonitor = new UnifiedDeviceMonitorService(
+                deviceManager,
+                adbService,
+                fastbootService,
+                logger,
+                driverInspectionService: driverInspectionService);
+            _ownsUnifiedMonitor = true;
+        }
+        else
+        {
+            _unifiedMonitor = unifiedMonitor;
+            _ownsUnifiedMonitor = false;
+        }
 
         ApplicationVersion = settingsService.Current.Version;
         OwnerName = settingsService.Current.OwnerName;
@@ -72,30 +96,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             fastbootService,
             logger,
             dispatcher,
-            Navigate);
-        DeviceManagerViewModel = new DeviceManagerViewModel(deviceManager, dispatcher);
+            Navigate,
+            _unifiedMonitor);
+        DeviceManagerViewModel = new DeviceManagerViewModel(deviceManager, dispatcher, _unifiedMonitor);
         LogsViewModel = new LogsViewModel(logger, dispatcher);
         SettingsViewModel = new SettingsViewModel(settingsService, deviceManager, logger, filePicker);
         AboutViewModel = new AboutViewModel(settingsService);
-        BrandWorkspaceViewModel = new BrandWorkspaceViewModel(logger, filePicker);
-        AdbWorkspaceViewModel = new ProtocolWorkspaceViewModel(
-            "ADB",
-            "Android Debug Bridge transport workspace. Device communication commands will be enabled in Phase 2.");
-        FastbootWorkspaceViewModel = new ProtocolWorkspaceViewModel(
-            "Fastboot",
-            "Bootloader / Fastboot transport workspace. Bootloader diagnostics will be enabled in Phase 2.");
+        BrandWorkspaceViewModel = new BrandWorkspaceViewModel(
+            logger,
+            filePicker,
+            moduleRegistry,
+            adbService,
+            fastbootService,
+            driverInspectionService,
+            dispatcher);
+        AdbWorkspaceViewModel = new AdbWorkspaceViewModel(adbService, dispatcher, confirmationService);
+        FastbootWorkspaceViewModel = new FastbootWorkspaceViewModel(fastbootService, dispatcher);
         ConfigurationViewModel = new ConfigurationViewModel(settingsService);
-        DriversViewModel = new DriversViewModel(deviceManager, dispatcher);
+        DriversViewModel = new DriversViewModel(driverInspectionService, dispatcher, clipboardService, filePicker, logger);
 
         _currentViewModel = DashboardViewModel;
 
-        _deviceManager.DevicesChanged += OnDevicesChanged;
-        _deviceManager.ErrorOccurred += OnErrorOccurred;
+        _unifiedMonitor.DevicesChanged += OnDevicesChanged;
+        _unifiedMonitor.ErrorOccurred += OnErrorOccurred;
         SyncConnectionStatus();
     }
 
     public IReadOnlyList<BrandProfile> Brands { get; }
-    public ObservableCollection<UsbDeviceInfo> ConnectedDevices { get; } = [];
+    public ObservableCollection<UnifiedDeviceInfo> ConnectedDevices { get; } = [];
 
     public DashboardViewModel DashboardViewModel { get; }
     public DeviceManagerViewModel DeviceManagerViewModel { get; }
@@ -103,8 +131,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public SettingsViewModel SettingsViewModel { get; }
     public AboutViewModel AboutViewModel { get; }
     public BrandWorkspaceViewModel BrandWorkspaceViewModel { get; }
-    public ProtocolWorkspaceViewModel AdbWorkspaceViewModel { get; }
-    public ProtocolWorkspaceViewModel FastbootWorkspaceViewModel { get; }
+    public AdbWorkspaceViewModel AdbWorkspaceViewModel { get; }
+    public FastbootWorkspaceViewModel FastbootWorkspaceViewModel { get; }
     public ConfigurationViewModel ConfigurationViewModel { get; }
     public DriversViewModel DriversViewModel { get; }
 
@@ -115,10 +143,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _logger.LogInfo("App", "Initializing KDB MOBILE TOOL v1.0.2 workstation.");
         _deviceManager.StartMonitoring();
+        _unifiedMonitor.Start();
         await DashboardViewModel.LoadProtocolStatusesAsync(cancellationToken).ConfigureAwait(false);
-        AdbWorkspaceViewModel.StatusInfo = DashboardViewModel.AdbStatus;
-        FastbootWorkspaceViewModel.StatusInfo = DashboardViewModel.FastbootStatus;
+        await AdbWorkspaceViewModel.InitializeAsync(cancellationToken).ConfigureAwait(false);
+        await FastbootWorkspaceViewModel.InitializeAsync(cancellationToken).ConfigureAwait(false);
+        await DriversViewModel.ScanDriversCommand.ExecuteAsync(null).ConfigureAwait(false);
         await _deviceManager.RefreshAsync(cancellationToken).ConfigureAwait(false);
+        await _unifiedMonitor.RefreshAsync(cancellationToken).ConfigureAwait(false);
     }
 
     [RelayCommand]
@@ -130,31 +161,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case NavigationSection.Dashboard:
                 CurrentViewModel = DashboardViewModel;
                 ActiveModuleTitle = "Dashboard";
-                ActiveModuleStatus = "Active (Phase 1.4)";
+                ActiveModuleStatus = "Active";
                 ActiveModuleDescription = "Compact mobile device overview, USB monitoring status, and recent logs.";
                 break;
             case NavigationSection.Adb:
                 CurrentViewModel = AdbWorkspaceViewModel;
                 ActiveModuleTitle = "ADB Transport";
-                ActiveModuleStatus = "Coming in a future phase";
-                ActiveModuleDescription = AdbWorkspaceViewModel.Description;
+                ActiveModuleStatus = AdbWorkspaceViewModel.ServiceStatus;
+                ActiveModuleDescription = "Read-only ADB device detection, authorization status, and device properties.";
                 break;
             case NavigationSection.Fastboot:
                 CurrentViewModel = FastbootWorkspaceViewModel;
                 ActiveModuleTitle = "Fastboot Transport";
-                ActiveModuleStatus = "Coming in a future phase";
-                ActiveModuleDescription = FastbootWorkspaceViewModel.Description;
+                ActiveModuleStatus = FastbootWorkspaceViewModel.ServiceStatus;
+                ActiveModuleDescription = "Read-only Fastboot bootloader detection and variable inspection.";
                 break;
             case NavigationSection.DeviceManager:
                 CurrentViewModel = DeviceManagerViewModel;
                 ActiveModuleTitle = "Device Manager";
-                ActiveModuleStatus = "Active (Phase 1.2)";
+                ActiveModuleStatus = "Active";
                 ActiveModuleDescription = "Verified mobile USB endpoints with optional All USB Hardware diagnostics.";
                 break;
             case NavigationSection.Configuration:
                 CurrentViewModel = ConfigurationViewModel;
                 ActiveModuleTitle = "Configuration";
-                ActiveModuleStatus = "Active (Phase 1.2)";
+                ActiveModuleStatus = "Active";
                 ActiveModuleDescription = "Workstation USB classification rules and protocol readiness.";
                 break;
             case NavigationSection.Drivers:
@@ -166,13 +197,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case NavigationSection.Logs:
                 CurrentViewModel = LogsViewModel;
                 ActiveModuleTitle = "Logs";
-                ActiveModuleStatus = "Active (Phase 1.2)";
+                ActiveModuleStatus = "Active";
                 ActiveModuleDescription = "Structured file and in-memory diagnostic event log.";
                 break;
             case NavigationSection.Settings:
                 CurrentViewModel = SettingsViewModel;
                 ActiveModuleTitle = "Settings";
-                ActiveModuleStatus = "Active (Session)";
+                ActiveModuleStatus = "Active (Persistent)";
                 ActiveModuleDescription = "USB detection preferences, application info, and log directory.";
                 break;
             case NavigationSection.About:
@@ -184,7 +215,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             case NavigationSection.BrandWorkspace:
                 CurrentViewModel = BrandWorkspaceViewModel;
                 ActiveModuleTitle = $"{SelectedBrand.DisplayName} Module";
-                ActiveModuleStatus = SelectedBrand.ModuleStatus;
+                ActiveModuleStatus = BrandWorkspaceViewModel.ActiveModule is not null
+                    ? "Active (Read-Only)"
+                    : SelectedBrand.ModuleStatus;
                 ActiveModuleDescription = SelectedBrand.Description;
                 break;
             default:
@@ -213,8 +246,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void OpenAbout() => Navigate(NavigationSection.About);
 
     [RelayCommand]
-    private Task RefreshAllDevicesAsync(CancellationToken cancellationToken) =>
-        _deviceManager.RefreshAsync(cancellationToken);
+    private async Task RefreshAllDevicesAsync(CancellationToken cancellationToken)
+    {
+        await _deviceManager.RefreshAsync(cancellationToken).ConfigureAwait(false);
+        await _unifiedMonitor.RefreshAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    partial void OnSelectedDeviceChanged(UnifiedDeviceInfo? value)
+    {
+        BrandWorkspaceViewModel.ConnectedDevice = value;
+    }
 
     private void OnDevicesChanged(object? sender, EventArgs e) =>
         _dispatcher.Invoke(SyncConnectionStatus);
@@ -230,8 +271,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void SyncConnectionStatus()
     {
-        var previousId = SelectedDevice?.DeviceId;
-        var devices = _deviceManager.ConnectedDevices;
+        var previousId = SelectedDevice?.StableId;
+        var devices = _unifiedMonitor.Devices;
 
         ConnectedDevices.Clear();
         foreach (var d in devices)
@@ -240,18 +281,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         SelectedDevice = !string.IsNullOrWhiteSpace(previousId)
-            ? ConnectedDevices.FirstOrDefault(d => d.DeviceId.Equals(previousId, StringComparison.OrdinalIgnoreCase))
+            ? ConnectedDevices.FirstOrDefault(d => d.StableId.Equals(previousId, StringComparison.OrdinalIgnoreCase))
               ?? ConnectedDevices.FirstOrDefault()
             : ConnectedDevices.FirstOrDefault();
 
+        BrandWorkspaceViewModel.ConnectedDevice = SelectedDevice;
+
         var count = devices.Count;
-        HasConnectionError = !string.IsNullOrWhiteSpace(_deviceManager.LastError);
+        var error = _unifiedMonitor.LastError ?? _deviceManager.LastError;
+        HasConnectionError = !string.IsNullOrWhiteSpace(error);
 
         if (HasConnectionError)
         {
             IsDeviceConnected = false;
             ConnectionStatusText = "USB Error";
-            OperationStatusText = _deviceManager.LastError ?? "USB detection error";
+            OperationStatusText = error ?? "USB detection error";
             return;
         }
 
@@ -263,7 +307,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _ => $"{count} Mobile Devices"
         };
         OperationStatusText = count > 0
-            ? $"Connected: {SelectedDevice?.Name ?? "Mobile Device"} ({SelectedDevice?.InterfaceClassification})"
+            ? $"Connected: {SelectedDevice?.DisplayName ?? "Mobile Device"} ({SelectedDevice?.ConnectionModeDisplay})"
             : "Ready — No Mobile Device Connected";
     }
 
@@ -275,11 +319,15 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
-        _deviceManager.DevicesChanged -= OnDevicesChanged;
-        _deviceManager.ErrorOccurred -= OnErrorOccurred;
+        _unifiedMonitor.DevicesChanged -= OnDevicesChanged;
+        _unifiedMonitor.ErrorOccurred -= OnErrorOccurred;
+        if (_ownsUnifiedMonitor)
+        {
+            _unifiedMonitor.Dispose();
+        }
+
         DashboardViewModel.Dispose();
         DeviceManagerViewModel.Dispose();
         LogsViewModel.Dispose();
-        DriversViewModel.Dispose();
     }
 }

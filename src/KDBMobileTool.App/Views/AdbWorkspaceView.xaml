@@ -1,0 +1,149 @@
+<UserControl x:Class="KDBMobileTool.App.Views.AdbWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KDBMobileTool.Core.ViewModels;assembly=KDBMobileTool.Core"
+             d:DataContext="{d:DesignInstance Type=vm:AdbWorkspaceViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="14,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header + Server Controls -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="ADB Transport &amp; Android Device Detection" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Read-only Android Debug Bridge enumeration, authorization status, and device properties."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Start ADB Server" Command="{Binding StartServerCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Stop ADB Server" Command="{Binding StopServerCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Refresh Devices" Command="{Binding RefreshDevicesCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Status Strip -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12,8" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.8*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="0.7*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="0.7*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="ADB STATUS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ServiceStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="ADB EXECUTABLE" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ExecutablePathDisplay}" FontFamily="Consolas" FontSize="11"
+                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                               ToolTip="{Binding ExecutablePathDisplay}" />
+                </StackPanel>
+                <Border Grid.Column="3" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="SERVER" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ServerStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="5" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="6">
+                    <TextBlock Text="CONNECTED" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ConnectedDeviceCount}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Missing ADB / Error Guidance Banner -->
+        <Border Grid.Row="2" Background="#2B181A" BorderBrush="{StaticResource StatusErrorBrush}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,10"
+                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#F2C8C8" FontSize="11.5" TextWrapping="Wrap" />
+                <TextBlock Text="Tip: Open Settings -> Platform Tools Paths to browse for adb.exe, or install Android Platform-Tools."
+                           Foreground="{StaticResource TextSecondaryBrush}" FontSize="10.5" Margin="0,3,0,0"
+                           Visibility="{Binding IsAdbAvailable, Converter={StaticResource InverseBoolToVis}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Device List / Empty State -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="0">
+            <Grid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440" Margin="20"
+                            Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVis}}">
+                    <TextBlock Text="No ADB Devices Detected" FontSize="14.5" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Connect an Android device with USB Debugging enabled, accept the RSA fingerprint prompt on the phone, and click Refresh Devices."
+                               Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,12"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Content="Refresh Devices" Command="{Binding RefreshDevicesCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <DataGrid ItemsSource="{Binding Devices}"
+                          SelectedItem="{Binding SelectedDevice}"
+                          Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}"
+                          AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
+                          BorderThickness="0" RowBackground="{StaticResource BgCardBrush}"
+                          AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                          HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Serial Number" Binding="{Binding Serial}" Width="1.2*" />
+                        <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="0.9*" />
+                        <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="1.1*" />
+                        <DataGridTextColumn Header="Android" Binding="{Binding AndroidVersion}" Width="0.6*" />
+                        <DataGridTextColumn Header="SDK" Binding="{Binding SdkVersion}" Width="0.5*" />
+                        <DataGridTextColumn Header="Authorization Status" Binding="{Binding AuthorizationStatusDisplay}" Width="1.3*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- Selected Device Details Footer -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorderStyle}" Padding="12,9" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="CODENAME" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDevice.DeviceCodename, TargetNullValue=-}" FontSize="11.5" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="ADB VERSION" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding VersionDisplay}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="OPERATION STATUS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

@@ -27,6 +27,27 @@ internal sealed class FakeSettingsService : ISettingsService
     public void Reload() { }
 }
 
+internal sealed class FakeAdbService : IAdbService
+{
+    public Task<ProtocolStatusInfo> GetStatusAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new ProtocolStatusInfo("ADB", "Not Installed", "Fake ADB", false));
+
+    public PlatformToolLocation LocateExecutable() =>
+        new(false, null, "Not configured");
+
+    public Task<AdbVersionInfo> GetVersionAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AdbVersionInfo(false, null, "Not configured", "Unavailable", "Not installed"));
+
+    public Task<AdbOperationResult> StartServerAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AdbOperationResult(false, "Not installed", Array.Empty<AdbDeviceInfo>()));
+
+    public Task<AdbOperationResult> StopServerAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AdbOperationResult(false, "Not installed", Array.Empty<AdbDeviceInfo>()));
+
+    public Task<AdbOperationResult> EnumerateDevicesAsync(bool fetchProperties = true, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new AdbOperationResult(false, "Not installed", Array.Empty<AdbDeviceInfo>()));
+}
+
 internal sealed class FakeUsbDeviceDetector : IUsbDeviceDetector
 {
     public event EventHandler<UsbDeviceInfo>? DeviceArrived;

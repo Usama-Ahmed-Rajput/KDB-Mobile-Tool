@@ -1,5 +1,47 @@
 # Changelog
 
+## [1.0.2-phase2.7] — 2026-12-15
+### Added & Fixed
+- Cross-layer integration and security audit across Settings, ProcessRunner, ADB, Fastboot, UnifiedDeviceMonitor, DriverInspection, and 13 Manufacturer Modules.
+- Removed stale `Phase 1.x` module status labels from `MainViewModel` and updated `Settings` status to `Active (Persistent)`.
+- Updated `BrandWorkspace` status/description to reflect active read-only module state.
+- Added `Phase2IntegrationTests` covering full DI resolution, navigation across all 10 sections and 13 brands, and end-to-end device arrival/removal.
+
+## [1.0.2-phase2.6] — 2026-12-15
+### Added
+- `ManufacturerModels`, `IManufacturerModule`, `IManufacturerModuleRegistry`, and `ManufacturerModuleRegistry`.
+- 13 dedicated manufacturer modules (`Xiaomi`, `Samsung`, `Huawei`, `OPPO`, `Vivo`, `LG`, `Nokia`, `Lenovo`, `Tecno`, `Infinix`, `Motorola`, `Apple`, `Universal`) with `Supported`, `ReadOnly`, `FuturePhase`, and `Unsupported` protocol descriptors.
+- Upgraded `BrandWorkspaceViewModel` & `BrandWorkspaceView` with protocol compatibility matrix, read-only diagnostics execution, disabled future-phase explanations, and live connected-device matching.
+- Unit tests (`ManufacturerModuleTests`).
+
+## [1.0.2-phase2.5] — 2026-12-15
+### Added
+- `DriverModels`, `IDriverInspectionService`, `DriverInspectionAnalyzer`, and `WindowsDriverInspectionService` querying `Win32_PnPEntity` and `Win32_PnPSignedDriver` asynchronously.
+- PnP error-code mapping (`Code 28`, `10`, `31`, `39`, `22`), verified OEM identification, and non-intrusive technician guidance.
+- Upgraded `DriversView` & `DriversViewModel` with health counters, Copy Hardware ID, Export Diagnostic Report, and signature/guidance details.
+- Integrated `DriverInfo` / `DriverHealthDisplay` into `UnifiedDeviceMonitorService`, `DashboardView`, and `DeviceManagerView`.
+- Unit tests (`DriverInspectionTests`).
+
+## [1.0.2-phase2.4] — 2026-12-15
+### Added
+- `UnifiedDeviceInfo` & `UnifiedConnectionMode` correlating Windows USB PnP, ADB, and Fastboot data.
+- `IUnifiedDeviceMonitorService` & `UnifiedDeviceMonitorService` with debounced USB triggers, `SemaphoreSlim` single-flight refresh, mode-transition correlation, and stale cleanup.
+- Unified 8-column device tables in `DashboardView` and `DeviceManagerView`, plus unified bottom target-device selector in `MainWindow`.
+- Unit tests (`UnifiedDeviceMonitorServiceTests`) covering all 13 monitoring, transition, concurrency, and selection scenarios.
+
+## [1.0.2-phase2.3] — 2026-12-15
+### Added
+- `FastbootModels`, `FastbootParser`, and `FastbootService` executing strictly read-only allowlisted Fastboot commands (`--version`, `devices`, `getvar product/unlocked/current-slot/slot-count/version-bootloader`) with `stdout`/`stderr` parsing.
+- `FastbootWorkspaceViewModel` & `FastbootWorkspaceView` with Fastboot status, device table, bootloader unlock/slot/version inspection, Refresh Devices, and Read Device Information.
+- Unit tests (`FastbootServiceTests`) covering all Fastboot parsing, error, timeout, cancellation, and ViewModel flows.
+
+## [1.0.2-phase2.2] — 2026-12-14
+### Added
+- `PlatformToolsLocator` for 4-tier `adb.exe` / `fastboot.exe` discovery without silent downloads.
+- `AdbService` & `AdbParser` implementing strictly allowlisted read-only ADB commands (`version`, `start-server`, `kill-server`, `devices -l`, `get-serialno`, `shell getprop` for manufacturer/model/codename/release/sdk).
+- `AdbWorkspaceViewModel` & `AdbWorkspaceView` with live device table, authorization state display, and server start/stop with `IConfirmationService`.
+- Comprehensive mocked unit tests (`PlatformToolsLocatorTests`, `AdbServiceTests`).
+
 ## [1.0.2-phase2.1] — 2026-12-14
 ### Added
 - `JsonSettingsService` with atomic JSON writes at `%LOCALAPPDATA%\KDBMobileTool\settings.json` and safe fallback on missing/corrupt files.

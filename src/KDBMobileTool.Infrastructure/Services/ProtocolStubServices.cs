@@ -5,25 +5,8 @@ using KDBMobileTool.Core.Models;
 namespace KDBMobileTool.Infrastructure.Services;
 
 /// <summary>
-/// Phase 1 preparation boundary for ADB. Does not execute shell commands or hardcode paths.
-/// </summary>
-public sealed class StubAdbService : IAdbService
-{
-    public Task<ProtocolStatusInfo> GetStatusAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        var status = new ProtocolStatusInfo(
-            ProtocolName: "ADB",
-            State: "Standby (Phase 2)",
-            Detail: "Service boundary initialized. ADB transport will be integrated in Phase 2.",
-            IsConfigured: false);
-
-        return Task.FromResult(status);
-    }
-}
-
-/// <summary>
-/// Phase 1 preparation boundary for Fastboot. Does not execute shell commands or hardcode paths.
+/// Phase 1/2.2 preparation boundary for Fastboot (Phase 2.3+).
+/// Does not execute shell commands or hardcode paths.
 /// </summary>
 public sealed class StubFastbootService : IFastbootService
 {
@@ -33,11 +16,22 @@ public sealed class StubFastbootService : IFastbootService
         var status = new ProtocolStatusInfo(
             ProtocolName: "Fastboot",
             State: "Standby (Phase 2)",
-            Detail: "Service boundary initialized. Fastboot transport will be integrated in Phase 2.",
+            Detail: "Service boundary initialized.",
             IsConfigured: false);
 
         return Task.FromResult(status);
     }
+
+    public PlatformToolLocation LocateExecutable() => new(false, null, "Stub");
+
+    public Task<FastbootVersionInfo> GetVersionAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult(new FastbootVersionInfo(false, null, "Stub", "Unavailable", "Stub"));
+
+    public Task<FastbootOperationResult> EnumerateDevicesAsync(bool fetchDetails = false, CancellationToken cancellationToken = default) =>
+        Task.FromResult(new FastbootOperationResult(false, "Stub", Array.Empty<FastbootDeviceInfo>()));
+
+    public Task<FastbootDeviceInfo?> ReadDeviceInfoAsync(string serial, CancellationToken cancellationToken = default) =>
+        Task.FromResult<FastbootDeviceInfo?>(null);
 }
 
 /// <summary>

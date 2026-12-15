@@ -86,9 +86,41 @@
             </StackPanel>
         </Border>
 
-        <!-- Device Table -->
+        <!-- Unified Mobile Device Table (Default) -->
         <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="0"
-                Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}">
+                Visibility="{Binding ShowUnifiedTable, Converter={StaticResource BoolToVis}}">
+            <DataGrid ItemsSource="{Binding UnifiedDevices}"
+                      SelectedItem="{Binding SelectedUnifiedDevice}"
+                      AutoGenerateColumns="False"
+                      IsReadOnly="True"
+                      SelectionMode="Single"
+                      HeadersVisibility="Column"
+                      GridLinesVisibility="Horizontal"
+                      Background="Transparent"
+                      Foreground="{StaticResource TextPrimaryBrush}"
+                      BorderThickness="0"
+                      RowBackground="{StaticResource BgCardBrush}"
+                      AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                      HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}"
+                      CanUserAddRows="False"
+                      CanUserDeleteRows="False">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="0.9*" />
+                    <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="1.1*" />
+                    <DataGridTextColumn Header="Serial" Binding="{Binding SerialNumber}" Width="1.0*" />
+                    <DataGridTextColumn Header="Connection Mode" Binding="{Binding ConnectionModeDisplay}" Width="1.0*" />
+                    <DataGridTextColumn Header="Status" Binding="{Binding ConnectionStatus}" Width="0.7*" />
+                    <DataGridTextColumn Header="USB" Binding="{Binding UsbStatusDisplay}" Width="0.7*" />
+                    <DataGridTextColumn Header="ADB" Binding="{Binding AdbStatusDisplay}" Width="0.75*" />
+                    <DataGridTextColumn Header="Fastboot" Binding="{Binding FastbootStatusDisplay}" Width="0.8*" />
+                    <DataGridTextColumn Header="Driver Health" Binding="{Binding DriverHealthDisplay}" Width="0.85*" />
+                </DataGrid.Columns>
+            </DataGrid>
+        </Border>
+
+        <!-- Raw USB Hardware Table (Optional Advanced Diagnostics) -->
+        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="0"
+                Visibility="{Binding ShowRawUsbTable, Converter={StaticResource BoolToVis}}">
             <DataGrid ItemsSource="{Binding Devices}"
                       SelectedItem="{Binding SelectedDevice}"
                       AutoGenerateColumns="False"

@@ -4,21 +4,23 @@
 `KDBMobileTool.sln` separates UI, business logic, hardware/OS infrastructure, and automated tests:
 
 1. **`KDBMobileTool.Core`** (`net8.0`)
-   - **Models**: `UsbDeviceInfo`, `LogEntry`, `ProtocolStatusInfo`, `AppSettings`, `NavigationSection`, `DeviceStatus`, `DeviceConnectionType`, `LogLevel`.
-   - **Interfaces**: `IUsbDeviceDetector`, `IMobileDeviceClassifier`, `IDeviceManagerService`, `IAppLogger`, `IProcessRunner`, `IAdbService`, `IFastbootService`, `IDispatcherService`, `ISettingsService`.
-   - **Services**: `DeviceManagerService` (thread-safe enumeration, arrival/removal synchronization, scan-race protection), `MobileDeviceClassifier`, `UsbIdParser`, `WindowStateCoordinator`.
-   - **ViewModels**: `MainViewModel`, `DashboardViewModel`, `DeviceManagerViewModel`, `LogsViewModel`, `SettingsViewModel`, `AboutViewModel`, `BrandWorkspaceViewModel`, `ProtocolWorkspaceViewModel`, `ConfigurationViewModel`, `DriversViewModel`.
+   - **Models**: `UsbDeviceInfo`, `UnifiedDeviceInfo`, `UnifiedConnectionMode`, `AdbDeviceInfo`, `FastbootDeviceInfo`, `DriverInfo`, `ManufacturerCapability`, `ProtocolSupportLevel`, `DeviceClassificationResult`, `BrandProfile` (`BrandCatalog`), `LogEntry`, `ProtocolStatusInfo`, `AppSettings`, `NavigationSection`.
+   - **Interfaces**: `IUsbDeviceDetector`, `IMobileDeviceClassifier`, `IDeviceManagerService`, `IUnifiedDeviceMonitorService`, `IDriverInspectionService`, `IManufacturerModule`, `IManufacturerModuleRegistry`, `IAppLogger`, `IProcessRunner`, `IPlatformToolsLocator`, `IAdbService`, `IFastbootService`, `IConfirmationService`, `IClipboardService`, `IDispatcherService`, `ISettingsService`.
+   - **Services**: `DeviceManagerService`, `UnifiedDeviceMonitorService`, `DriverInspectionAnalyzer`, `ManufacturerModuleRegistry`, `MobileDeviceClassifier`, `UsbIdParser`, `AdbParser`, `FastbootParser`, `WindowStateCoordinator`.
+   - **ViewModels**: `MainViewModel`, `DashboardViewModel`, `AdbWorkspaceViewModel`, `FastbootWorkspaceViewModel`, `DeviceManagerViewModel`, `DriversViewModel`, `BrandWorkspaceViewModel`, `LogsViewModel`, `SettingsViewModel`, `AboutViewModel`, `ProtocolWorkspaceViewModel`, `ConfigurationViewModel`.
 
 2. **`KDBMobileTool.Infrastructure`** (`net8.0`)
+   - **Manufacturers**: `ManufacturerModuleBase` and 13 dedicated `IManufacturerModule` implementations (`Xiaomi`, `Samsung`, `Huawei`, `OPPO`, `Vivo`, `LG`, `Nokia`, `Lenovo`, `Tecno`, `Infinix`, `Motorola`, `Apple`, `Universal`).
    - **Execution**: `AsyncProcessRunner` (`ProcessStartInfo.ArgumentList`, concurrent stdout/stderr draining, timeout & cancellation tree-kill).
-   - **USB**: `WindowsUsbDeviceDetector` using `System.Management` (`Win32_PnPEntity` queries and `__InstanceCreationEvent` / `__InstanceDeletionEvent` watchers).
+   - **Android**: `PlatformToolsLocator` (4-tier discovery for `adb.exe`/`fastboot.exe`), `AdbService` (allowlisted read-only ADB commands), `FastbootService` (allowlisted read-only Fastboot commands).
+   - **USB & Drivers**: `WindowsUsbDeviceDetector` and `WindowsDriverInspectionService` using `System.Management` (`Win32_PnPEntity`, `Win32_PnPSignedDriver`, and `__InstanceCreationEvent` / `__InstanceDeletionEvent` watchers).
    - **Logging**: `FileAppLogger` writing structured daily log files to `%LOCALAPPDATA%\KDBMobileTool\Logs` and maintaining an in-memory buffer.
-   - **Configuration & Protocol Boundaries**: `JsonSettingsService` (atomic JSON persistence at `%LOCALAPPDATA%\KDBMobileTool\settings.json`), `StubAdbService`, `StubFastbootService`.
+   - **Configuration**: `JsonSettingsService` (atomic JSON persistence at `%LOCALAPPDATA%\KDBMobileTool\settings.json`).
 
 3. **`KDBMobileTool.App`** (`net8.0-windows`, WPF)
    - Composition root (`App.xaml.cs`) configuring `Microsoft.Extensions.DependencyInjection` and global exception logging.
    - `WpfDispatcherService` marshaling background events onto the WPF UI thread.
-   - `MainWindow` and modular Views (`DashboardView`, `DeviceManagerView`, `LogsView`, `SettingsView`, `AboutView`).
+   - `MainWindow` and modular Views (`DashboardView`, `AdbWorkspaceView`, `FastbootWorkspaceView`, `DeviceManagerView`, `DriversView`, `BrandWorkspaceView`, `ConfigurationView`, `LogsView`, `SettingsView`, `AboutView`).
 
 4. **`KDBMobileTool.Tests`** (`net8.0`)
    - xUnit test suite testing ViewModels, navigation, USB event synchronization, error handling, and logging using deterministic fakes.

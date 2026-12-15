@@ -28,4 +28,17 @@ public sealed class Win32FilePickerService : IFilePickerService
 
         return dialog.ShowDialog() == true ? dialog.FileName : null;
     }
+
+    public string? PickSaveReportFile(string defaultFileName)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = "Export Driver Diagnostic Report",
+            FileName = defaultFileName,
+            Filter = "Text Report (*.txt)|*.txt|All Files (*.*)|*.*",
+            DefaultExt = ".txt"
+        };
+
+        return dialog.ShowDialog() == true ? dialog.FileName : null;
+    }
 }

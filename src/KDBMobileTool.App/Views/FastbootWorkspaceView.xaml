@@ -1,0 +1,146 @@
+<UserControl x:Class="KDBMobileTool.App.Views.FastbootWorkspaceView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:KDBMobileTool.Core.ViewModels;assembly=KDBMobileTool.Core"
+             d:DataContext="{d:DesignInstance Type=vm:FastbootWorkspaceViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="14,12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- Header + Actions -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+                <TextBlock Text="Fastboot Transport &amp; Bootloader Detection" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Read-only Fastboot device enumeration and bootloader variable inspection (flashing/unlocking disabled)."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Read Device Information" Command="{Binding ReadDeviceInfoCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Refresh Devices" Command="{Binding RefreshDevicesCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Status Strip -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12,8" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="0.8*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="1.6*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="1.1*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="0.6*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="FASTBOOT STATUS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ServiceStatus}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="FASTBOOT EXECUTABLE" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ExecutablePathDisplay}" FontFamily="Consolas" FontSize="11"
+                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                               ToolTip="{Binding ExecutablePathDisplay}" />
+                </StackPanel>
+                <Border Grid.Column="3" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="VERSION" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding VersionDisplay}" FontSize="11" TextTrimming="CharacterEllipsis" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="5" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="6">
+                    <TextBlock Text="CONNECTED" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ConnectedDeviceCount}" FontSize="12" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Missing Fastboot / Error Guidance Banner -->
+        <Border Grid.Row="2" Background="#2B181A" BorderBrush="{StaticResource StatusErrorBrush}"
+                BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,10"
+                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+            <StackPanel>
+                <TextBlock Text="{Binding StatusMessage}" Foreground="#F2C8C8" FontSize="11.5" TextWrapping="Wrap" />
+                <TextBlock Text="Tip: Open Settings -> Platform Tools Paths to browse for fastboot.exe, or install Android Platform-Tools."
+                           Foreground="{StaticResource TextSecondaryBrush}" FontSize="10.5" Margin="0,3,0,0"
+                           Visibility="{Binding IsFastbootAvailable, Converter={StaticResource InverseBoolToVis}}" />
+            </StackPanel>
+        </Border>
+
+        <!-- Device List / Empty State -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="0">
+            <Grid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460" Margin="20"
+                            Visibility="{Binding HasDevices, Converter={StaticResource InverseBoolToVis}}">
+                    <TextBlock Text="No Fastboot Devices Detected" FontSize="14.5" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Boot an Android device into Fastboot / Bootloader mode, connect via USB data cable, and click Refresh Devices."
+                               Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,12"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Content="Refresh Devices" Command="{Binding RefreshDevicesCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <DataGrid ItemsSource="{Binding Devices}"
+                          SelectedItem="{Binding SelectedDevice}"
+                          Visibility="{Binding HasDevices, Converter={StaticResource BoolToVis}}"
+                          AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
+                          BorderThickness="0" RowBackground="{StaticResource BgCardBrush}"
+                          AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                          HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Device Serial" Binding="{Binding Serial}" Width="1.2*" />
+                        <DataGridTextColumn Header="Product / Model" Binding="{Binding Product}" Width="1.0*" />
+                        <DataGridTextColumn Header="Bootloader State" Binding="{Binding UnlockedState}" Width="0.9*" />
+                        <DataGridTextColumn Header="Current Slot" Binding="{Binding CurrentSlot}" Width="0.7*" />
+                        <DataGridTextColumn Header="Bootloader Version" Binding="{Binding BootloaderVersion}" Width="1.3*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- Selected Device Details Footer -->
+        <Border Grid.Row="4" Style="{StaticResource CardBorderStyle}" Padding="12,9" Margin="0,10,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="1.5*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="SLOT COUNT" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDevice.SlotCount, TargetNullValue=-}" FontSize="11.5" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                    <TextBlock Text="UNLOCK STATE" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding SelectedDevice.UnlockedState, TargetNullValue=-}" FontSize="11.5" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="OPERATION STATUS" FontSize="9.5" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="11.5" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

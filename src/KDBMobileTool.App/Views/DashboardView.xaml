@@ -133,11 +133,15 @@
                               AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
                               HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Device Name / Model" Binding="{Binding Name}" Width="1.4*" />
-                            <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.0*" />
-                            <DataGridTextColumn Header="Connection Mode" Binding="{Binding InterfaceClassification}" Width="1.1*" />
-                            <DataGridTextColumn Header="VID / PID" Binding="{Binding VidPidDisplay}" Width="0.9*" />
-                            <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="0.7*" />
+                            <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="0.9*" />
+                            <DataGridTextColumn Header="Model" Binding="{Binding Model}" Width="1.1*" />
+                            <DataGridTextColumn Header="Serial" Binding="{Binding SerialNumber}" Width="1.0*" />
+                            <DataGridTextColumn Header="Connection Mode" Binding="{Binding ConnectionModeDisplay}" Width="1.0*" />
+                            <DataGridTextColumn Header="Status" Binding="{Binding ConnectionStatus}" Width="0.7*" />
+                            <DataGridTextColumn Header="USB" Binding="{Binding UsbStatusDisplay}" Width="0.7*" />
+                            <DataGridTextColumn Header="ADB" Binding="{Binding AdbStatusDisplay}" Width="0.75*" />
+                            <DataGridTextColumn Header="Fastboot" Binding="{Binding FastbootStatusDisplay}" Width="0.8*" />
+                            <DataGridTextColumn Header="Driver Health" Binding="{Binding DriverHealthDisplay}" Width="0.85*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

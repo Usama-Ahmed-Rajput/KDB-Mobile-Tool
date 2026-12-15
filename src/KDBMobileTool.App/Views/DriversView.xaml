@@ -6,53 +6,173 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
-    <Grid Margin="16,14">
+    <Grid Margin="14,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
 
-        <Grid Grid.Row="0" Margin="0,0,0,12">
+        <!-- Header + Actions -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <StackPanel>
-                <TextBlock Text="USB Driver Inspector" FontSize="17" FontWeight="SemiBold" />
-                <TextBlock Text="Windows driver services reported for currently connected mobile servicing interfaces."
-                           Style="{StaticResource MutedLabelStyle}" Margin="0,3,0,0" />
+                <TextBlock Text="Windows Driver Inspection &amp; Diagnostics" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="Read-only WMI PnP &amp; signed-driver health audit with OEM guidance."
+                           Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
             </StackPanel>
-            <Button Grid.Column="1" Content="Refresh" Command="{Binding RefreshCommand}"
-                    Style="{StaticResource SecondaryButtonStyle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <CheckBox IsChecked="{Binding IncludeAllUsb}" Content="All USB"
+                          Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"
+                          Margin="0,0,10,0" ToolTip="Include general non-mobile USB devices in the driver scan." />
+                <Button Content="Copy Hardware ID" Command="{Binding CopyHardwareIdCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Export Report" Command="{Binding ExportReportCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Refresh" Command="{Binding RefreshCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
+                <Button Content="Scan Drivers" Command="{Binding ScanDriversCommand}"
+                        Style="{StaticResource PrimaryButtonStyle}" />
+            </StackPanel>
         </Grid>
 
-        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}"
-                Visibility="{Binding HasMobileDrivers, Converter={StaticResource InverseBoolToVis}}">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440">
-                <TextBlock Text="No Mobile Device Drivers Active" FontSize="14" FontWeight="SemiBold"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="Connect a supported Android or Apple device to inspect its bound Windows USB driver service (e.g., android_winusb, dg_ssudbus, USBAAPL64, WUDFRd)."
-                           Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,0"
-                           TextWrapping="Wrap" TextAlignment="Center" />
-            </StackPanel>
+        <!-- Summary Strip -->
+        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="12,8" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="TOTAL DETECTED" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding TotalDevices}" FontSize="13" FontWeight="SemiBold" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="1" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="2">
+                    <TextBlock Text="HEALTHY DRIVERS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding HealthyCount}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource StatusOkBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="3" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="4">
+                    <TextBlock Text="MISSING DRIVERS" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding MissingCount}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource StatusWarnBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+                <Border Grid.Column="5" Width="1" Background="{StaticResource BorderSubtleBrush}" Margin="10,2" />
+
+                <StackPanel Grid.Column="6">
+                    <TextBlock Text="PROBLEMATIC" FontSize="9" FontWeight="SemiBold" Foreground="{StaticResource TextMutedBrush}" />
+                    <TextBlock Text="{Binding ProblematicCount}" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{StaticResource StatusErrorBrush}" Margin="0,2,0,0" />
+                </StackPanel>
+            </Grid>
         </Border>
 
-        <Border Grid.Row="1" Style="{StaticResource CardBorderStyle}" Padding="0"
-                Visibility="{Binding HasMobileDrivers, Converter={StaticResource BoolToVis}}">
-            <DataGrid ItemsSource="{Binding MobileDrivers}" AutoGenerateColumns="False" IsReadOnly="True"
-                      HeadersVisibility="Column" GridLinesVisibility="Horizontal"
-                      Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
-                      BorderThickness="0" RowBackground="{StaticResource BgCardBrush}"
-                      AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
-                      HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="1.4*" />
-                    <DataGridTextColumn Header="Interface" Binding="{Binding InterfaceClassification}" Width="1.1*" />
-                    <DataGridTextColumn Header="Windows Service" Binding="{Binding Service}" Width="0.9*" />
-                    <DataGridTextColumn Header="PnP Class" Binding="{Binding PnpClass}" Width="0.9*" />
-                    <DataGridTextColumn Header="Manufacturer" Binding="{Binding Manufacturer}" Width="1.0*" />
-                </DataGrid.Columns>
-            </DataGrid>
+        <!-- Error Banner -->
+        <Border Grid.Row="2" Background="#2B181A" BorderBrush="{StaticResource StatusErrorBrush}"
+                BorderThickness="1" CornerRadius="4" Padding="10,7" Margin="0,0,0,10"
+                Visibility="{Binding HasError, Converter={StaticResource BoolToVis}}">
+            <TextBlock Text="{Binding StatusMessage}" Foreground="#F2C8C8" FontSize="11.5" TextWrapping="Wrap" />
         </Border>
+
+        <!-- Driver Table / Empty State -->
+        <Border Grid.Row="3" Style="{StaticResource CardBorderStyle}" Padding="0">
+            <Grid>
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440" Margin="20"
+                            Visibility="{Binding HasDrivers, Converter={StaticResource InverseBoolToVis}}">
+                    <TextBlock Text="No Mobile Device Drivers Detected" FontSize="14.5" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" />
+                    <TextBlock Text="Connect an Android or Apple device via USB and click Scan Drivers to inspect Windows PnP status, signed driver metadata, and error codes."
+                               Style="{StaticResource MutedLabelStyle}" Margin="0,6,0,12"
+                               TextWrapping="Wrap" TextAlignment="Center" />
+                    <Button Content="Scan Drivers" Command="{Binding ScanDriversCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}" HorizontalAlignment="Center" />
+                </StackPanel>
+
+                <DataGrid ItemsSource="{Binding Drivers}"
+                          SelectedItem="{Binding SelectedDriver}"
+                          Visibility="{Binding HasDrivers, Converter={StaticResource BoolToVis}}"
+                          AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single"
+                          HeadersVisibility="Column" GridLinesVisibility="Horizontal"
+                          Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
+                          BorderThickness="0" RowBackground="{StaticResource BgCardBrush}"
+                          AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                          HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="OEM" Binding="{Binding OemCategory}" Width="0.85*" />
+                        <DataGridTextColumn Header="Device Name" Binding="{Binding DeviceName}" Width="1.3*" />
+                        <DataGridTextColumn Header="Provider" Binding="{Binding DriverProvider}" Width="0.95*" />
+                        <DataGridTextColumn Header="Version" Binding="{Binding DriverVersion}" Width="0.8*" />
+                        <DataGridTextColumn Header="Driver Status" Binding="{Binding Status.StatusText}" Width="1.15*" />
+                        <DataGridTextColumn Header="Error Code" Binding="{Binding ErrorCodeDisplay}" Width="0.65*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Grid>
+        </Border>
+
+        <!-- Bottom Inspector + Guidance -->
+        <Grid Grid.Row="4" Margin="0,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.15*" />
+                <ColumnDefinition Width="10" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Device & Signature Details -->
+            <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="SELECTED DEVICE &amp; SIGNATURE DETAILS" FontSize="9.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+                    <TextBlock Text="{Binding SelectedDriver.HardwareId, TargetNullValue=Select a driver row to inspect}"
+                               FontFamily="Consolas" FontSize="10.5" TextTrimming="CharacterEllipsis" Margin="0,0,0,4" />
+                    <TextBlock FontSize="11" Foreground="{StaticResource TextSecondaryBrush}">
+                        <Run Text="INF: " />
+                        <Run Text="{Binding SelectedDriver.InfName, TargetNullValue=-, Mode=OneWay}" />
+                        <Run Text=" • Date: " />
+                        <Run Text="{Binding SelectedDriver.DriverDate, TargetNullValue=-, Mode=OneWay}" />
+                        <Run Text=" • " />
+                        <Run Text="{Binding SelectedDriver.DigitalSignatureDisplay, TargetNullValue=-, Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Text="{Binding StatusMessage}" FontSize="10.5"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,4,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </Border>
+
+            <!-- Technician Guidance -->
+            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="12,10">
+                <StackPanel>
+                    <TextBlock Text="TECHNICIAN DRIVER GUIDANCE" FontSize="9.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+
+                    <TextBlock Text="Driver is healthy or no issue selected."
+                               Style="{StaticResource MutedLabelStyle}"
+                               Visibility="{Binding HasGuidance, Converter={StaticResource InverseBoolToVis}}" />
+
+                    <StackPanel Visibility="{Binding HasGuidance, Converter={StaticResource BoolToVis}}">
+                        <TextBlock Text="{Binding SelectedDriver.Guidance.RecommendedSource}" FontSize="11.5"
+                                   FontWeight="SemiBold" Foreground="{StaticResource StatusWarnBrush}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SelectedDriver.Guidance.InstallSteps}" FontSize="10.5"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,0,4" />
+                        <TextBlock Text="{Binding SelectedDriver.Guidance.RescanInstruction}" FontSize="10.5"
+                                   Foreground="{StaticResource StatusOkBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
     </Grid>
 </UserControl>

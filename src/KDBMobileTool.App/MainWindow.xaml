@@ -44,6 +44,12 @@
         <DataTemplate DataType="{x:Type vm:BrandWorkspaceViewModel}">
             <views:BrandWorkspaceView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:AdbWorkspaceViewModel}">
+            <views:AdbWorkspaceView />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:FastbootWorkspaceViewModel}">
+            <views:FastbootWorkspaceView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:ProtocolWorkspaceViewModel}">
             <views:ProtocolWorkspaceView />
         </DataTemplate>
@@ -358,13 +364,13 @@
                             <StackPanel>
                                 <TextBlock Text="TARGET DEVICE" FontSize="9.5" FontWeight="SemiBold"
                                            Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,4" />
-                                <TextBlock Text="{Binding SelectedDevice.Name, TargetNullValue=No Mobile Device Connected}"
+                                <TextBlock Text="{Binding SelectedDevice.DisplayName, TargetNullValue=No Mobile Device Connected}"
                                            FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                 <TextBlock FontSize="10.5" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,2,0,0">
                                     <Run Text="Status: " />
                                     <Run Text="{Binding ConnectionStatusText, Mode=OneWay}" />
                                     <Run Text=" • " />
-                                    <Run Text="{Binding SelectedDevice.InterfaceClassification, TargetNullValue=Standby, Mode=OneWay}" />
+                                    <Run Text="{Binding SelectedDevice.ConnectionModeDisplay, TargetNullValue=Standby, Mode=OneWay}" />
                                 </TextBlock>
                             </StackPanel>
                         </Border>
@@ -442,7 +448,7 @@
 
                     <ComboBox Grid.Column="1" ItemsSource="{Binding ConnectedDevices}"
                               SelectedItem="{Binding SelectedDevice}"
-                              DisplayMemberPath="Name"
+                              DisplayMemberPath="DisplayName"
                               Height="24" VerticalAlignment="Center" Margin="0,0,12,0" />
 
                     <TextBlock Grid.Column="2" Text="{Binding OperationStatusText}" FontSize="11"

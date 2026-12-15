@@ -17,6 +17,13 @@ dotnet test KDBMobileTool.sln
 - USB VID/PID parsing and `"Unknown"` normalization (`UsbIdParser`).
 - JSON settings persistence, missing/corrupt file fallback, atomic save, and executable path validation (`SettingsPersistenceTests`).
 - Asynchronous process execution, stdout/stderr capture, non-zero exit codes, missing executables, timeout, cancellation, and large stdout without deadlock (`AsyncProcessRunnerTests`).
+- Platform-Tools executable discovery priority order (`PlatformToolsLocatorTests`).
+- ADB version parsing, `adb devices -l` states (`device`, `unauthorized`, `offline`, `recovery`, `sideload`), duplicate serials, disconnect mid-query, `getprop` enrichment, timeout/cancellation, and Stop Server confirmation (`AdbServiceTests`).
+- Fastboot version & `devices` parsing, `getvar` stdout/stderr parsing, bootloader variables, missing executable, non-zero exit, timeout, cancellation, disconnect mid-query, duplicate serials, and `FastbootWorkspaceViewModel` (`FastbootServiceTests`).
+- Unified USB + ADB + Fastboot correlation, MTP/ADB/Unauthorized/Fastboot/USB mode transitions, multi-device, duplicate suppression, stale cleanup, mid-refresh disconnect, concurrent refresh prevention, cancellation, disposal, and stable selection (`UnifiedDeviceMonitorServiceTests`).
+- Windows driver inspection: healthy/signed drivers, Code 28/10/31/39/22 PnP error mapping, OEM VID identification, unknown USB filtering, WMI exceptions, cancellation, multi-device, and `UnifiedDeviceMonitorService` driver-health correlation (`DriverInspectionTests`).
+- Modular manufacturer architecture: all 13 DI module registrations, registry lookup, unknown OEM fallback to Universal, Apple/Android protocol separation, connection-mode capability filtering, Samsung Download Mode vs Fastboot separation, and `BrandWorkspaceViewModel` dynamic updates (`ManufacturerModuleTests`).
+- End-to-end Phase 2 integration: full DI resolution & disposal, navigation across all 10 sections and 13 brands, and USB arrival/removal propagation through `UnifiedDeviceMonitorService` to `MainViewModel` and `BrandWorkspaceViewModel` (`Phase2IntegrationTests`).
 
 ## Physical Hardware Testing
 - **Not performed** in this environment unless explicitly noted with attached physical Android/iOS hardware.

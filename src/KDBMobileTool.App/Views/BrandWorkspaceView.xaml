@@ -9,12 +9,13 @@
     <Grid Margin="14,12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
-            <RowDefinition Height="150" />
         </Grid.RowDefinitions>
 
         <!-- Manufacturer Header -->
-        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="12,10" Margin="0,0,0,10">
+        <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="12,10" Margin="0,0,0,10"
+                BorderBrush="{Binding SelectedBrand.AccentHex, Converter={StaticResource HexToBrush}}">
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -23,7 +24,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Border Background="#11151A"
                             BorderBrush="{Binding SelectedBrand.AccentHex, Converter={StaticResource HexToBrush}}"
-                            BorderThickness="1" CornerRadius="4" Width="36" Height="36"
+                            BorderThickness="1" CornerRadius="4" Width="38" Height="38"
                             Margin="0,0,10,0" VerticalAlignment="Center">
                         <Viewbox Width="24" Height="24" Stretch="Uniform">
                             <Path Data="{Binding SelectedBrand.LogoPathData}"
@@ -31,156 +32,170 @@
                         </Viewbox>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="{Binding SelectedBrand.DisplayName, StringFormat={}{0} Servicing Workspace}"
+                        <TextBlock Text="{Binding SelectedBrand.DisplayName, StringFormat={}{0} Manufacturer Module}"
                                    FontSize="15.5" FontWeight="SemiBold" />
-                        <TextBlock Text="{Binding SelectedBrand.Description}"
+                        <TextBlock Text="{Binding SupportedFamiliesDisplay}"
                                    Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
                     </StackPanel>
                 </StackPanel>
-                <Border Grid.Column="1" Background="#2A2315" BorderBrush="{StaticResource StatusWarnBrush}"
+                <Border Grid.Column="1" Background="{StaticResource BgElevatedBrush}"
+                        BorderBrush="{StaticResource BorderSubtleBrush}"
                         BorderThickness="1" CornerRadius="3" Padding="10,4" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding SelectedBrand.ModuleStatus}" FontSize="10.5" FontWeight="SemiBold"
-                               Foreground="{StaticResource StatusWarnBrush}" />
+                    <TextBlock Text="Read-Only Diagnostics Active" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource StatusOkBrush}" />
                 </Border>
             </Grid>
         </Border>
 
-        <!-- Structured Servicing Grid -->
-        <Grid Grid.Row="1" Margin="0,0,0,10">
+        <!-- Connected Device Manufacturer Match Banner -->
+        <Border Grid.Row="1" Background="{StaticResource BgSurfaceBrush}"
+                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                CornerRadius="4" Padding="10,7" Margin="0,0,0,10">
+            <TextBlock Text="{Binding DeviceMatchStatus}" FontSize="11.5"
+                       Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+        </Border>
+
+        <!-- Main Two-Column Module Workspace -->
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.1*" />
+                <ColumnDefinition Width="1.15*" />
                 <ColumnDefinition Width="10" />
                 <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
 
-            <!-- Left Column: Device Information + Firmware / Flashing Preparation -->
+            <!-- Left Column: Protocol Compatibility + Firmware Preparation -->
             <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="10" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- Protocol Compatibility Matrix -->
+                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="0">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Background="{StaticResource BgElevatedBrush}"
+                                BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
+                                Padding="10,6">
+                            <TextBlock Text="PROTOCOL COMPATIBILITY" FontSize="9.5" FontWeight="SemiBold"
+                                       Foreground="{StaticResource TextSecondaryBrush}" />
+                        </Border>
+                        <DataGrid ItemsSource="{Binding Protocols}"
+                                  AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                                  GridLinesVisibility="Horizontal" Background="Transparent"
+                                  Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0"
+                                  RowBackground="{StaticResource BgCardBrush}"
+                                  AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
+                                  HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Protocol" Binding="{Binding ProtocolName}" Width="1.1*" />
+                                <DataGridTextColumn Header="Support" Binding="{Binding SupportBadge}" Width="0.75*" />
+                                <DataGridTextColumn Header="Notes" Binding="{Binding Notes}" Width="1.6*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </DockPanel>
+                </Border>
+
+                <!-- Firmware Selection & Flashing Preparation -->
+                <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="12,10"
+                        Visibility="{Binding SelectedBrand.SupportsFirmwareSelection, Converter={StaticResource BoolToVis}}">
+                    <StackPanel>
+                        <TextBlock Text="FIRMWARE PREPARATION (PHASE 3+)" FontSize="9.5" FontWeight="SemiBold"
+                                   Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,6" />
+                        <Grid Margin="0,0,0,6">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}"
+                                    BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
+                                    CornerRadius="3" Padding="8,4" Margin="0,0,6,0">
+                                <TextBlock Text="{Binding SelectedFirmwarePath}" FontFamily="Consolas" FontSize="10.5"
+                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                           TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                            </Border>
+                            <Button Grid.Column="1" Content="Browse..." Command="{Binding SelectFirmwareFileCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
+                            <Button Grid.Column="2" Content="Clear" Command="{Binding ClearFirmwareFileCommand}"
+                                    Style="{StaticResource SecondaryButtonStyle}" />
+                        </Grid>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Flash Firmware (Unavailable — Phase 3+)" IsEnabled="False"
+                                    Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0" />
+                            <TextBlock Text="{Binding FuturePhaseNotice}" Style="{StaticResource MutedLabelStyle}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Right Column: Available Diagnostics + Unsupported/Future Features -->
+            <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="10" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
 
-                <!-- Target Device Information -->
+                <!-- Available Read-Only Diagnostics -->
                 <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}" Padding="12,10">
                     <StackPanel>
-                        <TextBlock Text="DEVICE INFORMATION" FontSize="10" FontWeight="SemiBold"
+                        <TextBlock Text="AVAILABLE READ-ONLY DIAGNOSTICS" FontSize="9.5" FontWeight="SemiBold"
                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="5" />
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="5" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Grid.Column="0" Text="Target Platform" Style="{StaticResource MutedLabelStyle}" />
-                            <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding SelectedBrand.TargetPlatform}" FontSize="11.5" FontWeight="SemiBold" />
 
-                            <TextBlock Grid.Row="2" Grid.Column="0" Text="Connected Device" Style="{StaticResource MutedLabelStyle}" />
-                            <TextBlock Grid.Row="2" Grid.Column="1"
-                                       Text="{Binding DataContext.SelectedDevice.Name, RelativeSource={RelativeSource AncestorType=Window}, TargetNullValue=No Mobile Device Connected}"
-                                       FontSize="11.5" />
+                        <ItemsControl ItemsSource="{Binding AvailableCapabilities}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding Name}"
+                                            Command="{Binding DataContext.RunDiagnosticCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"
+                                            Style="{StaticResource SecondaryButtonStyle}"
+                                            HorizontalContentAlignment="Left"
+                                            Margin="0,0,0,6"
+                                            ToolTip="{Binding Description}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                            <TextBlock Grid.Row="4" Grid.Column="0" Text="Interface Mode" Style="{StaticResource MutedLabelStyle}" />
-                            <TextBlock Grid.Row="4" Grid.Column="1"
-                                       Text="{Binding DataContext.SelectedDevice.InterfaceClassification, RelativeSource={RelativeSource AncestorType=Window}, TargetNullValue=Standby}"
-                                       FontSize="11.5" />
-                        </Grid>
+                        <TextBlock Text="{Binding DiagnosticResultMessage}" FontSize="10.5"
+                                   Foreground="{StaticResource StatusOkBrush}" TextWrapping="Wrap" Margin="0,4,0,0" />
                     </StackPanel>
                 </Border>
 
-                <!-- Firmware Selection & Flashing Preparation -->
+                <!-- Unsupported & Future-Phase Capabilities (Disabled with Explanation) -->
                 <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="12,10">
-                    <StackPanel>
-                        <TextBlock Text="FIRMWARE SELECTION &amp; FLASHING PREPARATION" FontSize="10" FontWeight="SemiBold"
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="UNAVAILABLE / FUTURE-PHASE CAPABILITIES"
+                                   FontSize="9.5" FontWeight="SemiBold"
                                    Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
-
-                        <StackPanel Visibility="{Binding SelectedBrand.SupportsFirmwareSelection, Converter={StaticResource BoolToVis}}">
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Background="{StaticResource BgSurfaceBrush}"
-                                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
-                                        CornerRadius="3" Padding="8,5" Margin="0,0,6,0">
-                                    <TextBlock Text="{Binding SelectedFirmwarePath}" FontFamily="Consolas" FontSize="10.5"
-                                               Foreground="{StaticResource TextSecondaryBrush}"
-                                               TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                </Border>
-                                <Button Grid.Column="1" Content="Browse..." Command="{Binding SelectFirmwareFileCommand}"
-                                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,4,0" />
-                                <Button Grid.Column="2" Content="Clear" Command="{Binding ClearFirmwareFileCommand}"
-                                        Style="{StaticResource SecondaryButtonStyle}" />
-                            </Grid>
-                        </StackPanel>
-
-                        <TextBlock Text="{Binding FuturePhaseNotice}" Style="{StaticResource MutedLabelStyle}"
-                                   TextWrapping="Wrap" Margin="0,0,0,10" />
-
-                        <Button Content="Flash Firmware (Unavailable — Phase 2+)" IsEnabled="False"
-                                Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left"
-                                ToolTip="Firmware flashing is not implemented in Phase 1.3." />
-                    </StackPanel>
+                        <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ItemsControl ItemsSource="{Binding UnavailableCapabilities}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Background="{StaticResource BgSurfaceBrush}"
+                                                BorderBrush="{StaticResource BorderSubtleBrush}"
+                                                BorderThickness="1" CornerRadius="3" Padding="9,7" Margin="0,0,0,6">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="{Binding Name}" FontSize="11.5" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource TextMutedBrush}" />
+                                                    <TextBlock Text="{Binding SupportBadge}" FontSize="10" FontWeight="SemiBold"
+                                                               Foreground="{StaticResource StatusWarnBrush}"
+                                                               HorizontalAlignment="Right" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding UnavailableReason}" FontSize="10.5"
+                                                           Foreground="{StaticResource TextSecondaryBrush}"
+                                                           TextWrapping="Wrap" Margin="0,3,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </DockPanel>
                 </Border>
             </Grid>
-
-            <!-- Right Column: Device Diagnostics & Supported Operations -->
-            <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Padding="12,10">
-                <StackPanel>
-                    <TextBlock Text="DIAGNOSTICS &amp; SUPPORTED OPERATIONS" FontSize="10" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextMutedBrush}" Margin="0,0,0,8" />
-
-                    <ItemsControl ItemsSource="{Binding SelectedBrand.PlannedCapabilities}" Margin="0,0,0,12">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding StringFormat=• {0}}" Style="{StaticResource MutedLabelStyle}"
-                                           Margin="0,0,0,4" TextWrapping="Wrap" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-
-                    <WrapPanel>
-                        <Button Content="Read Device Info (Unavailable)" IsEnabled="False"
-                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,6" />
-                        <Button Content="Run Diagnostics (Unavailable)" IsEnabled="False"
-                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,6" />
-                        <Button Content="Reboot Mode (Unavailable)" IsEnabled="False"
-                                Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,6" />
-                    </WrapPanel>
-                </StackPanel>
-            </Border>
         </Grid>
-
-        <!-- Bottom: Workspace Operation Logs -->
-        <Border Grid.Row="2" Style="{StaticResource CardBorderStyle}" Padding="0">
-            <DockPanel>
-                <Border DockPanel.Dock="Top" Background="{StaticResource BgElevatedBrush}"
-                        BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="0,0,0,1"
-                        Padding="10,5">
-                    <TextBlock Text="OPERATION LOGS" FontSize="9.5" FontWeight="SemiBold"
-                               Foreground="{StaticResource TextSecondaryBrush}" />
-                </Border>
-                <DataGrid ItemsSource="{Binding DataContext.DashboardViewModel.RecentActivity, RelativeSource={RelativeSource AncestorType=Window}}"
-                          AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                          GridLinesVisibility="Horizontal" Background="Transparent"
-                          Foreground="{StaticResource TextPrimaryBrush}" BorderThickness="0"
-                          RowBackground="{StaticResource BgCardBrush}"
-                          AlternatingRowBackground="{StaticResource BgSurfaceBrush}"
-                          HorizontalGridLinesBrush="{StaticResource BorderSubtleBrush}">
-                    <DataGrid.Columns>
-                        <DataGridTextColumn Header="Time" Binding="{Binding TimestampDisplay}" Width="145" />
-                        <DataGridTextColumn Header="Level" Binding="{Binding Level}" Width="65" />
-                        <DataGridTextColumn Header="Message" Binding="{Binding Message}" Width="*" />
-                    </DataGrid.Columns>
-                </DataGrid>
-            </DockPanel>
-        </Border>
     </Grid>
 </UserControl>

@@ -17,8 +17,45 @@
   - `IProcessRunner` / `AsyncProcessRunner` with `ArgumentList` execution, separate stdout/stderr capture, timeout/cancellation tree-kill, and deadlock-free stream draining.
   - Updated `SettingsView` with ADB/Fastboot executable path fields, Browse/Clear controls, and path validation.
 
-## Phase 2.2+ — ADB & Fastboot Integration (Planned, Not Started)
-- Planned Deliverables:
-  - Managed ADB/Fastboot transport integration using configured tool binaries.
-  - Device authorization state and basic read-only device diagnostics.
-  - Subject to explicit approval before starting.
+## Phase 2.2 — Real ADB Service & Android Device Detection (Current)
+- Status: **Implemented**
+- Deliverables:
+  - `PlatformToolsLocator` discovering `adb.exe` across Settings -> `Tools\platform-tools\` -> `PATH` -> `%LOCALAPPDATA%\Android\Sdk\platform-tools\`.
+  - `AdbService` & `AdbParser` executing strictly allowlisted read-only commands (`version`, `start-server`, `kill-server`, `devices -l`, `get-serialno`, `shell getprop` for 5 read-only properties).
+  - `AdbWorkspaceViewModel` & `AdbWorkspaceView` with server start/stop (with confirmation), device list, authorization status, and device details.
+
+## Phase 2.3 — Real Fastboot Service & Bootloader Detection (Current)
+- Status: **Implemented**
+- Deliverables:
+  - `FastbootService` & `FastbootParser` executing strictly allowlisted read-only commands (`--version`, `devices`, `getvar product/unlocked/current-slot/slot-count/version-bootloader`) with both `stdout` and `stderr` parsing.
+  - `FastbootWorkspaceViewModel` & `FastbootWorkspaceView` displaying executable/version status, connected device list, bootloader unlock state, slot info, and Read Device Information.
+
+## Phase 2.4 — Unified Device Information & Event-Driven Monitoring (Current)
+- Status: **Implemented**
+- Deliverables:
+  - `UnifiedDeviceInfo` & `UnifiedConnectionMode` (`UsbMtp`, `Adb`, `AdbUnauthorized`, `AdbOffline`, `Fastboot`, `Recovery`, `Sideload`, `Disconnected`, `Unknown`).
+  - `UnifiedDeviceMonitorService` subscribing to USB arrival/removal events with 350ms debounce, `SemaphoreSlim` single-flight refresh, stale record cleanup, and conditional ADB auth-watch.
+  - Integrated into `MainViewModel`, `DashboardViewModel`, and `DeviceManagerViewModel` with unified 8-column device tables.
+
+## Phase 2.5 — Windows Driver Inspection & Diagnostics System (Current)
+- Status: **Implemented**
+- Deliverables:
+  - `DriverModels` (`DriverInfo`, `DriverStatus`, `DriverInspectionResult`, `DriverHealthStatus`, `DriverGuidanceInfo`) and `IDriverInspectionService`.
+  - `WindowsDriverInspectionService` & `DriverInspectionAnalyzer` querying `Win32_PnPEntity` and `Win32_PnPSignedDriver` asynchronously, mapping PnP error codes (`0`, `28`, `10`, `31`, `39`, `22`), and identifying mobile OEMs from verified VIDs.
+  - Upgraded `DriversView` & `DriversViewModel` with summary counters, Copy Hardware ID, Export Diagnostic Report, and technician driver guidance.
+  - Integrated driver health into `UnifiedDeviceMonitorService` (`DriverHealthDisplay`).
+
+## Phase 2.6 — Modular Manufacturer Extension Architecture (Current)
+- Status: **Implemented**
+- Deliverables:
+  - `IManufacturerModule`, `IManufacturerModuleRegistry`, `ManufacturerModuleRegistry`, `ManufacturerCapability`, and `ProtocolSupportLevel` (`Supported`, `ReadOnly`, `FuturePhase`, `Unsupported`).
+  - 13 modular manufacturer implementations (`Xiaomi`, `Samsung`, `Huawei`, `OPPO`, `Vivo`, `LG`, `Nokia`, `Lenovo`, `Tecno`, `Infinix`, `Motorola`, `Apple`, `Universal`) with strict Apple/Android separation.
+  - Upgraded `BrandWorkspaceView` & `BrandWorkspaceViewModel` displaying dynamic protocol compatibility, available read-only diagnostics, disabled future/unsupported capabilities, and connected-device matching.
+
+## Phase 2.7 — Final Stabilization, Integration Testing & Release Readiness (Current)
+- Status: **Implemented**
+- Deliverables:
+  - Cross-layer integration and security audit (no shell execution, allowlisted read-only ADB/Fastboot commands, clean DI disposal).
+  - Normalized module status indicators in `MainViewModel` and `BrandWorkspaceViewModel` (removed stale Phase 1.x labels).
+  - Added end-to-end `Phase2IntegrationTests` covering full DI container resolution, all 10 navigation sections, all 13 manufacturer modules, and device arrival/removal propagation.
+  - Updated documentation and verified UI workspaces via screenshots.

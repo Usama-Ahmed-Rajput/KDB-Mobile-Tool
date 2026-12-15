@@ -9,6 +9,7 @@ namespace KDBMobileTool.Core.ViewModels;
 public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 {
     private readonly IDeviceManagerService _deviceManager;
+    private readonly IUnifiedDeviceMonitorService? _unifiedMonitor;
     private readonly IAdbService _adbService;
     private readonly IFastbootService _fastbootService;
     private readonly IAppLogger _logger;
@@ -49,24 +50,35 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         IFastbootService fastbootService,
         IAppLogger logger,
         IDispatcherService dispatcher,
-        Action<NavigationSection> navigate)
+        Action<NavigationSection> navigate,
+        IUnifiedDeviceMonitorService? unifiedMonitor = null)
     {
         _deviceManager = deviceManager;
+        _unifiedMonitor = unifiedMonitor;
         _adbService = adbService;
         _fastbootService = fastbootService;
         _logger = logger;
         _dispatcher = dispatcher;
         _navigate = navigate;
 
-        _deviceManager.DevicesChanged += OnDevicesChanged;
-        _deviceManager.ErrorOccurred += OnErrorOccurred;
+        if (_unifiedMonitor is not null)
+        {
+            _unifiedMonitor.DevicesChanged += OnDevicesChanged;
+            _unifiedMonitor.ErrorOccurred += OnErrorOccurred;
+        }
+        else
+        {
+            _deviceManager.DevicesChanged += OnDevicesChanged;
+            _deviceManager.ErrorOccurred += OnErrorOccurred;
+        }
+
         _logger.EntryLogged += OnEntryLogged;
 
         SyncDevices();
         SyncRecentActivity();
     }
 
-    public ObservableCollection<UsbDeviceInfo> ConnectedDevices { get; } = [];
+    public ObservableCollection<UnifiedDeviceInfo> ConnectedDevices { get; } = [];
     public ObservableCollection<LogEntry> RecentActivity { get; } = [];
 
     public async Task LoadProtocolStatusesAsync(CancellationToken cancellationToken = default)
@@ -79,10 +91,14 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     private async Task RefreshDevicesAsync(CancellationToken cancellationToken)
     {
         IsScanning = true;
-        UsbConnectionStatus = "Scanning USB devices...";
+        UsbConnectionStatus = "Scanning devices...";
         try
         {
             await _deviceManager.RefreshAsync(cancellationToken).ConfigureAwait(false);
+            if (_unifiedMonitor is not null)
+            {
+                await _unifiedMonitor.RefreshAsync(cancellationToken).ConfigureAwait(false);
+            }
         }
         finally
         {
@@ -113,22 +129,48 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 
     private void SyncDevices()
     {
-        var devices = _deviceManager.ConnectedDevices;
         ConnectedDevices.Clear();
-        foreach (var device in devices)
+        if (_unifiedMonitor is not null)
         {
-            ConnectedDevices.Add(device);
+            foreach (var device in _unifiedMonitor.Devices)
+            {
+                ConnectedDevices.Add(device);
+            }
+
+            IsScanning = _unifiedMonitor.IsRefreshing || _deviceManager.IsScanning;
+            ErrorMessage = _unifiedMonitor.LastError ?? _deviceManager.LastError;
+            var lastTime = _unifiedMonitor.LastUpdatedAt ?? _deviceManager.LastRefreshedAt;
+            LastScanTimeDisplay = lastTime.HasValue
+                ? lastTime.Value.ToLocalTime().ToString("HH:mm:ss")
+                : "Not yet scanned";
+        }
+        else
+        {
+            foreach (var usb in _deviceManager.ConnectedDevices)
+            {
+                ConnectedDevices.Add(new UnifiedDeviceInfo
+                {
+                    StableId = $"usb:{usb.DeviceId}",
+                    UsbInfo = usb,
+                    Manufacturer = usb.Manufacturer,
+                    Model = usb.Name,
+                    ConnectionMode = UnifiedConnectionMode.UsbMtp,
+                    ConnectionStatus = usb.Status,
+                    FirstDetectedAt = usb.DetectedAt,
+                    LastUpdatedAt = usb.DetectedAt
+                });
+            }
+
+            IsScanning = _deviceManager.IsScanning;
+            ErrorMessage = _deviceManager.LastError;
+            LastScanTimeDisplay = _deviceManager.LastRefreshedAt.HasValue
+                ? _deviceManager.LastRefreshedAt.Value.ToLocalTime().ToString("HH:mm:ss")
+                : "Not yet scanned";
         }
 
-        ConnectedDeviceCount = devices.Count;
-        HasDevices = devices.Count > 0;
-        IsScanning = _deviceManager.IsScanning;
-        HasError = !string.IsNullOrWhiteSpace(_deviceManager.LastError);
-        ErrorMessage = _deviceManager.LastError;
-
-        LastScanTimeDisplay = _deviceManager.LastRefreshedAt.HasValue
-            ? _deviceManager.LastRefreshedAt.Value.ToLocalTime().ToString("HH:mm:ss")
-            : "Not yet scanned";
+        ConnectedDeviceCount = ConnectedDevices.Count;
+        HasDevices = ConnectedDevices.Count > 0;
+        HasError = !string.IsNullOrWhiteSpace(ErrorMessage);
 
         if (HasError)
         {
@@ -136,9 +178,9 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         }
         else if (HasDevices)
         {
-            UsbConnectionStatus = devices.Count == 1
-                ? "1 Mobile Device Connected"
-                : $"{devices.Count} Mobile Devices Connected";
+            UsbConnectionStatus = ConnectedDevices.Count == 1
+                ? $"1 Device ({ConnectedDevices[0].ConnectionModeDisplay})"
+                : $"{ConnectedDevices.Count} Mobile Devices Connected";
         }
         else
         {
@@ -164,8 +206,17 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
-        _deviceManager.DevicesChanged -= OnDevicesChanged;
-        _deviceManager.ErrorOccurred -= OnErrorOccurred;
+        if (_unifiedMonitor is not null)
+        {
+            _unifiedMonitor.DevicesChanged -= OnDevicesChanged;
+            _unifiedMonitor.ErrorOccurred -= OnErrorOccurred;
+        }
+        else
+        {
+            _deviceManager.DevicesChanged -= OnDevicesChanged;
+            _deviceManager.ErrorOccurred -= OnErrorOccurred;
+        }
+
         _logger.EntryLogged -= OnEntryLogged;
     }
 }

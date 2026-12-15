@@ -31,7 +31,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         using var vm = new DeviceManagerViewModel(service, new FakeDispatcherService());
         using var dashboard = new DashboardViewModel(
             service,
-            new StubAdbService(),
+            new FakeAdbService(),
             new StubFastbootService(),
             logger,
             new FakeDispatcherService(),
@@ -125,13 +125,20 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         var logger = new FileAppLogger(_tempLogDir);
         var detector = new FakeUsbDeviceDetector();
         using var service = CreateService(detector, logger);
+        using var monitor = new UnifiedDeviceMonitorService(
+            service,
+            new FakeAdbService(),
+            new StubFastbootService(),
+            logger,
+            debounceDelay: TimeSpan.FromMilliseconds(15));
         using var mainVm = new MainViewModel(
             service,
-            new StubAdbService(),
+            new FakeAdbService(),
             new StubFastbootService(),
             new FakeSettingsService(),
             new FakeDispatcherService(),
-            logger);
+            logger,
+            unifiedMonitor: monitor);
 
         await mainVm.InitializeAsync();
         Assert.False(mainVm.IsDeviceConnected);
@@ -160,12 +167,14 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
 
         detector.SimulateArrival(androidDevice);
         detector.SimulateArrival(appleDevice);
+        await monitor.RefreshAsync();
 
         Assert.Equal(2, mainVm.DeviceManagerViewModel.Devices.Count);
         Assert.True(mainVm.IsDeviceConnected);
         Assert.Equal("2 Mobile Devices", mainVm.ConnectionStatusText);
 
         detector.SimulateRemoval(androidDevice.DeviceId);
+        await monitor.RefreshAsync();
 
         Assert.Single(mainVm.DeviceManagerViewModel.Devices);
         Assert.Equal("1 Mobile Device", mainVm.ConnectionStatusText);
@@ -216,7 +225,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         using var service = CreateService(detector, logger);
         using var mainVm = new MainViewModel(
             service,
-            new StubAdbService(),
+            new FakeAdbService(),
             new StubFastbootService(),
             new FakeSettingsService(),
             new FakeDispatcherService(),
@@ -239,13 +248,11 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
 
         mainVm.NavigateCommand.Execute(NavigationSection.Adb);
         Assert.Equal(NavigationSection.Adb, mainVm.CurrentSection);
-        var adbVm = Assert.IsType<ProtocolWorkspaceViewModel>(mainVm.CurrentViewModel);
-        Assert.False(adbVm.IsProtocolEnabled);
+        Assert.IsType<AdbWorkspaceViewModel>(mainVm.CurrentViewModel);
 
         mainVm.NavigateCommand.Execute(NavigationSection.Fastboot);
         Assert.Equal(NavigationSection.Fastboot, mainVm.CurrentSection);
-        var fastbootVm = Assert.IsType<ProtocolWorkspaceViewModel>(mainVm.CurrentViewModel);
-        Assert.False(fastbootVm.IsProtocolEnabled);
+        Assert.IsType<FastbootWorkspaceViewModel>(mainVm.CurrentViewModel);
 
         mainVm.NavigateCommand.Execute(NavigationSection.Configuration);
         Assert.Equal(NavigationSection.Configuration, mainVm.CurrentSection);
@@ -269,7 +276,7 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         using var service = CreateService(detector, logger);
         using var mainVm = new MainViewModel(
             service,
-            new StubAdbService(),
+            new FakeAdbService(),
             new StubFastbootService(),
             new FakeSettingsService(),
             new FakeDispatcherService(),
@@ -363,11 +370,10 @@ public sealed class DeviceManagerAndViewModelTests : IDisposable
         service.Dispose();
         Assert.False(detector.IsMonitoring);
 
-        var adb = await new StubAdbService().GetStatusAsync();
+        var adb = await new FakeAdbService().GetStatusAsync();
         var fastboot = await new StubFastbootService().GetStatusAsync();
 
         Assert.False(adb.IsConfigured);
-        Assert.Contains("Phase 2", adb.State);
         Assert.False(fastboot.IsConfigured);
         Assert.Contains("Phase 2", fastboot.State);
     }
