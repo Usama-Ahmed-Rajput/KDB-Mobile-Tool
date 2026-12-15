@@ -13,6 +13,7 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
     private readonly IAdbService _adbService;
     private readonly IFastbootService _fastbootService;
     private readonly IDriverInspectionService? _driverInspectionService;
+    private readonly ISerialPortDetector? _serialPortDetector;
     private readonly IAppLogger _logger;
     private readonly TimeSpan _debounceDelay;
     private readonly TimeSpan _authWatchInterval;
@@ -35,7 +36,8 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
         IAppLogger logger,
         TimeSpan? debounceDelay = null,
         TimeSpan? authWatchInterval = null,
-        IDriverInspectionService? driverInspectionService = null)
+        IDriverInspectionService? driverInspectionService = null,
+        ISerialPortDetector? serialPortDetector = null)
     {
         _deviceManager = deviceManager ?? throw new ArgumentNullException(nameof(deviceManager));
         _adbService = adbService ?? throw new ArgumentNullException(nameof(adbService));
@@ -44,6 +46,7 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
         _debounceDelay = debounceDelay ?? TimeSpan.FromMilliseconds(350);
         _authWatchInterval = authWatchInterval ?? TimeSpan.FromMilliseconds(3000);
         _driverInspectionService = driverInspectionService;
+        _serialPortDetector = serialPortDetector;
     }
 
     public IReadOnlyList<UnifiedDeviceInfo> Devices
@@ -166,9 +169,15 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
                 }
             }
 
+            IReadOnlyList<SerialPortInfo> serialPorts = Array.Empty<SerialPortInfo>();
+            if (_serialPortDetector is not null && _deviceManager.ConnectedDevices.Count > 0)
+            {
+                serialPorts = await _serialPortDetector.EnumeratePortsAsync(ct).ConfigureAwait(false);
+            }
+
             // Re-read USB snapshot after protocol queries to guard against mid-refresh USB disconnection.
             var latestUsbDevices = _deviceManager.ConnectedDevices;
-            var unified = CorrelateDevices(latestUsbDevices, adbDevices, fastbootDevices, driverMap);
+            var unified = CorrelateDevices(latestUsbDevices, adbDevices, fastbootDevices, driverMap, serialPorts);
 
             bool hasPendingAuth;
             lock (_stateLock)
@@ -329,7 +338,8 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
         IReadOnlyList<UsbDeviceInfo> usbDevices,
         IReadOnlyList<AdbDeviceInfo> adbDevices,
         IReadOnlyList<FastbootDeviceInfo> fastbootDevices,
-        IReadOnlyDictionary<string, DriverInfo> driverMap)
+        IReadOnlyDictionary<string, DriverInfo> driverMap,
+        IReadOnlyList<SerialPortInfo> serialPorts)
     {
         var results = new Dictionary<string, UnifiedDeviceInfo>(StringComparer.OrdinalIgnoreCase);
         var matchedAdb = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -372,8 +382,9 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
 
             var serial = adb?.Serial ?? fb?.Serial ?? usbSerial ?? "Unknown";
             var stableId = serial != "Unknown" ? $"serial:{serial}" : $"usb:{usb.DeviceId}";
+            var port = SerialPortAnalyzer.CorrelatePort(usb, serialPorts);
 
-            var entry = BuildUnifiedEntry(stableId, usb, adb, fb, driverMap.GetValueOrDefault(usb.DeviceId));
+            var entry = BuildUnifiedEntry(stableId, usb, adb, fb, driverMap.GetValueOrDefault(usb.DeviceId), port);
             if (!results.ContainsKey(stableId))
             {
                 results[stableId] = entry;
@@ -385,7 +396,7 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
             var stableId = $"serial:{adb.Serial}";
             if (!results.ContainsKey(stableId))
             {
-                results[stableId] = BuildUnifiedEntry(stableId, null, adb, null, null);
+                results[stableId] = BuildUnifiedEntry(stableId, null, adb, null, null, null);
             }
         }
 
@@ -394,7 +405,7 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
             var stableId = $"serial:{fb.Serial}";
             if (!results.ContainsKey(stableId))
             {
-                results[stableId] = BuildUnifiedEntry(stableId, null, null, fb, null);
+                results[stableId] = BuildUnifiedEntry(stableId, null, null, fb, null, null);
             }
         }
 
@@ -406,12 +417,14 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
         UsbDeviceInfo? usb,
         AdbDeviceInfo? adb,
         FastbootDeviceInfo? fb,
-        DriverInfo? driverInfo)
+        DriverInfo? driverInfo,
+        SerialPortInfo? serialPort)
     {
-        var mode = DetermineMode(usb, adb, fb);
+        var mode = DetermineMode(usb, adb, fb, serialPort);
         var manufacturer = FirstKnown(adb?.Manufacturer, usb?.Manufacturer);
         var model = FirstKnown(adb?.Model, fb?.Product, usb?.Name);
         var serial = FirstKnown(adb?.Serial, fb?.Serial, ExtractUsbSerial(usb?.DeviceId));
+        var chipset = SerialPortAnalyzer.BuildChipsetInfo(usb, adb, fb, serialPort, mode);
 
         return new UnifiedDeviceInfo
         {
@@ -420,6 +433,8 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
             AdbInfo = adb,
             FastbootInfo = fb,
             DriverInfo = driverInfo,
+            SerialPortInfo = serialPort,
+            ChipsetInfo = chipset,
             Manufacturer = manufacturer,
             Model = model,
             SerialNumber = serial,
@@ -431,7 +446,8 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
     private static UnifiedConnectionMode DetermineMode(
         UsbDeviceInfo? usb,
         AdbDeviceInfo? adb,
-        FastbootDeviceInfo? fb)
+        FastbootDeviceInfo? fb,
+        SerialPortInfo? serialPort)
     {
         if (fb is not null)
         {
@@ -453,6 +469,23 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
 
         if (usb is not null)
         {
+            if (usb.MobileCategory == MobileDeviceCategory.QualcommEdl ||
+                serialPort?.Category == SerialPortCategory.QualcommEdl)
+            {
+                return UnifiedConnectionMode.QualcommEdl;
+            }
+
+            if (usb.MobileCategory == MobileDeviceCategory.MediaTekPreloader ||
+                serialPort?.Category == SerialPortCategory.MediaTekPreloader)
+            {
+                return UnifiedConnectionMode.MediaTekBrom;
+            }
+
+            if (IsSamsungDownloadMode(usb, serialPort))
+            {
+                return UnifiedConnectionMode.SamsungDownloadMode;
+            }
+
             return usb.MobileCategory switch
             {
                 MobileDeviceCategory.FastbootInterface => UnifiedConnectionMode.Fastboot,
@@ -463,6 +496,25 @@ public sealed class UnifiedDeviceMonitorService : IUnifiedDeviceMonitorService
         }
 
         return UnifiedConnectionMode.Unknown;
+    }
+
+    private static bool IsSamsungDownloadMode(UsbDeviceInfo usb, SerialPortInfo? serialPort)
+    {
+        var isSamsung = string.Equals(usb.VendorId, "04E8", StringComparison.OrdinalIgnoreCase) ||
+                        usb.MobileCategory == MobileDeviceCategory.SamsungMobile;
+        if (!isSamsung)
+        {
+            return false;
+        }
+
+        if (string.Equals(usb.ProductId, "685D", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        var text = $"{usb.Name} {usb.Description} {serialPort?.Description}".Trim();
+        return text.Contains("Download Mode", StringComparison.OrdinalIgnoreCase) ||
+               text.Contains("Gadget Serial", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string? ExtractUsbSerial(string? deviceId)

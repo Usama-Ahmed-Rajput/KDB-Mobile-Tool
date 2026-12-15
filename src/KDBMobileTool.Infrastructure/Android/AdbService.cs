@@ -19,7 +19,10 @@ public sealed class AdbService : IAdbService
         "ro.product.model",
         "ro.product.device",
         "ro.build.version.release",
-        "ro.build.version.sdk"
+        "ro.build.version.sdk",
+        "ro.board.platform",
+        "ro.hardware",
+        "ro.boot.hardware"
     };
 
     private readonly IPlatformToolsLocator _locator;
@@ -209,6 +212,9 @@ public sealed class AdbService : IAdbService
         var codename = await GetAllowedPropertyAsync(adbPath, device.Serial, "ro.product.device", cancellationToken).ConfigureAwait(false);
         var androidVersion = await GetAllowedPropertyAsync(adbPath, device.Serial, "ro.build.version.release", cancellationToken).ConfigureAwait(false);
         var sdkVersion = await GetAllowedPropertyAsync(adbPath, device.Serial, "ro.build.version.sdk", cancellationToken).ConfigureAwait(false);
+        var boardPlatform = await GetAllowedPropertyAsync(adbPath, device.Serial, "ro.board.platform", cancellationToken).ConfigureAwait(false);
+        var hardware = await GetAllowedPropertyAsync(adbPath, device.Serial, "ro.hardware", cancellationToken).ConfigureAwait(false);
+        var bootHardware = await GetAllowedPropertyAsync(adbPath, device.Serial, "ro.boot.hardware", cancellationToken).ConfigureAwait(false);
 
         return device with
         {
@@ -216,7 +222,10 @@ public sealed class AdbService : IAdbService
             Model = model == "Unknown" ? device.Model : model,
             DeviceCodename = codename == "Unknown" ? device.DeviceCodename : codename,
             AndroidVersion = androidVersion,
-            SdkVersion = sdkVersion
+            SdkVersion = sdkVersion,
+            BoardPlatform = boardPlatform,
+            Hardware = hardware,
+            BootHardware = bootHardware
         };
     }
 

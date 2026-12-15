@@ -59,3 +59,12 @@
   - Normalized module status indicators in `MainViewModel` and `BrandWorkspaceViewModel` (removed stale Phase 1.x labels).
   - Added end-to-end `Phase2IntegrationTests` covering full DI container resolution, all 10 navigation sections, all 13 manufacturer modules, and device arrival/removal propagation.
   - Updated documentation and verified UI workspaces via screenshots.
+
+## Phase 3.1 — Extended Connection Modes, Chipset Identification & Diagnostic Reports (Current)
+- Status: **Implemented** (Milestone 3.1 only)
+- Deliverables:
+  - Extended `UnifiedConnectionMode` with `SamsungDownloadMode`, `QualcommEdl`, and `MediaTekBrom`.
+  - Added `DeviceChipsetInfo`, `SerialPortInfo`, `ISerialPortDetector`, `WmiSerialPortDetector`, and `SerialPortAnalyzer` for read-only COM port enumeration and USB correlation.
+  - Added read-only ADB chipset property queries (`ro.board.platform`, `ro.hardware`, `ro.boot.hardware`).
+  - Implemented `DiagnosticReport`, `IDiagnosticReportService`, and `DiagnosticReportService` supporting sanitized JSON and Markdown/TXT export.
+  - Integrated Chipset, COM Port, and Export Report controls into `DashboardView`, `DeviceManagerView`, and `BrandWorkspaceView`.

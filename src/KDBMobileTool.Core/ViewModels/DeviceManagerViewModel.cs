@@ -11,6 +11,7 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
     private readonly IDeviceManagerService _deviceManager;
     private readonly IUnifiedDeviceMonitorService? _unifiedMonitor;
     private readonly IDispatcherService _dispatcher;
+    private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
     private bool _disposed;
 
     [ObservableProperty]
@@ -46,8 +47,13 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
     public DeviceManagerViewModel(
         IDeviceManagerService deviceManager,
         IDispatcherService dispatcher,
-        IUnifiedDeviceMonitorService? unifiedMonitor = null)
+        IUnifiedDeviceMonitorService? unifiedMonitor = null,
+        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null)
     {
+        _deviceManager = deviceManager;
+        _unifiedMonitor = unifiedMonitor;
+        _dispatcher = dispatcher;
+        _exportReportHandler = exportReportHandler;
         _deviceManager = deviceManager;
         _unifiedMonitor = unifiedMonitor;
         _dispatcher = dispatcher;
@@ -75,6 +81,12 @@ public sealed partial class DeviceManagerViewModel : ObservableObject, IDisposab
         ModeLabel = value ? "All USB Hardware (Advanced Diagnostics)" : "Unified Mobile Servicing Devices";
         SyncFromService();
     }
+
+    [RelayCommand]
+    private Task ExportDiagnosticReportAsync(CancellationToken cancellationToken) =>
+        _exportReportHandler is not null
+            ? _exportReportHandler(SelectedUnifiedDevice ?? UnifiedDevices.FirstOrDefault(), cancellationToken)
+            : Task.CompletedTask;
 
     [RelayCommand]
     private async Task RefreshAsync(CancellationToken cancellationToken)

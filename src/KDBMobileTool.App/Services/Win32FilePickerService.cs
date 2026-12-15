@@ -33,10 +33,10 @@ public sealed class Win32FilePickerService : IFilePickerService
     {
         var dialog = new SaveFileDialog
         {
-            Title = "Export Driver Diagnostic Report",
+            Title = "Export Diagnostic Report",
             FileName = defaultFileName,
-            Filter = "Text Report (*.txt)|*.txt|All Files (*.*)|*.*",
-            DefaultExt = ".txt"
+            Filter = "Markdown Report (*.md)|*.md|JSON Report (*.json)|*.json|Text Report (*.txt)|*.txt|All Files (*.*)|*.*",
+            DefaultExt = ".md"
         };
 
         return dialog.ShowDialog() == true ? dialog.FileName : null;

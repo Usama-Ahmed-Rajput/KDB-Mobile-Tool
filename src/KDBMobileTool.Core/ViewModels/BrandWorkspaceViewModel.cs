@@ -14,6 +14,7 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
     private readonly IDriverInspectionService? _driverService;
     private readonly IDispatcherService? _dispatcher;
     private readonly IFilePickerService? _filePicker;
+    private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
     private readonly IAppLogger _logger;
 
     [ObservableProperty]
@@ -27,6 +28,9 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
 
     [ObservableProperty]
     private string _deviceMatchStatus = "No mobile device connected.";
+
+    [ObservableProperty]
+    private string _deviceChipsetSummary = "Chipset: Unknown • COM Port: None";
 
     [ObservableProperty]
     private string _supportedFamiliesDisplay = string.Empty;
@@ -50,7 +54,8 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         IAdbService? adbService = null,
         IFastbootService? fastbootService = null,
         IDriverInspectionService? driverService = null,
-        IDispatcherService? dispatcher = null)
+        IDispatcherService? dispatcher = null,
+        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null)
     {
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _filePicker = filePicker;
@@ -59,6 +64,7 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         _fastbootService = fastbootService;
         _driverService = driverService;
         _dispatcher = dispatcher;
+        _exportReportHandler = exportReportHandler;
 
         LoadModuleForBrand(SelectedBrand);
     }
@@ -75,6 +81,12 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
 
     partial void OnConnectedDeviceChanged(UnifiedDeviceInfo? value) =>
         UpdateDeviceContext(value);
+
+    [RelayCommand]
+    private Task ExportDiagnosticReportAsync(CancellationToken cancellationToken) =>
+        _exportReportHandler is not null
+            ? _exportReportHandler(ConnectedDevice, cancellationToken)
+            : Task.CompletedTask;
 
     [RelayCommand]
     private void SelectFirmwareFile()
@@ -208,8 +220,11 @@ public sealed partial class BrandWorkspaceViewModel : ObservableObject
         if (device is null)
         {
             DeviceMatchStatus = "No mobile device connected.";
+            DeviceChipsetSummary = "Chipset: Unknown • COM Port: None";
             return;
         }
+
+        DeviceChipsetSummary = $"Chipset: {device.ChipsetDisplay} • COM Port: {device.ComPortDisplay}";
 
         if (ActiveModule is not null && ActiveModule.MatchesDevice(device))
         {

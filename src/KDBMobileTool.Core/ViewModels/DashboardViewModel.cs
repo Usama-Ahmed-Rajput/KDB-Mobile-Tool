@@ -15,6 +15,7 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
     private readonly IAppLogger _logger;
     private readonly IDispatcherService _dispatcher;
     private readonly Action<NavigationSection> _navigate;
+    private readonly Func<UnifiedDeviceInfo?, CancellationToken, Task>? _exportReportHandler;
     private bool _disposed;
 
     [ObservableProperty]
@@ -51,13 +52,17 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
         IAppLogger logger,
         IDispatcherService dispatcher,
         Action<NavigationSection> navigate,
-        IUnifiedDeviceMonitorService? unifiedMonitor = null)
+        IUnifiedDeviceMonitorService? unifiedMonitor = null,
+        Func<UnifiedDeviceInfo?, CancellationToken, Task>? exportReportHandler = null)
     {
         _deviceManager = deviceManager;
         _unifiedMonitor = unifiedMonitor;
         _adbService = adbService;
         _fastbootService = fastbootService;
         _logger = logger;
+        _dispatcher = dispatcher;
+        _navigate = navigate;
+        _exportReportHandler = exportReportHandler;
         _dispatcher = dispatcher;
         _navigate = navigate;
 
@@ -111,6 +116,12 @@ public sealed partial class DashboardViewModel : ObservableObject, IDisposable
 
     [RelayCommand]
     private void OpenLogs() => _navigate(NavigationSection.Logs);
+
+    [RelayCommand]
+    private Task ExportDiagnosticReportAsync(CancellationToken cancellationToken) =>
+        _exportReportHandler is not null
+            ? _exportReportHandler(ConnectedDevices.FirstOrDefault(), cancellationToken)
+            : Task.CompletedTask;
 
     private void OnDevicesChanged(object? sender, EventArgs e) =>
         _dispatcher.Invoke(SyncDevices);

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2-phase3.1] — 2026-12-15
+### Added
+- Extended `UnifiedConnectionMode` (`SamsungDownloadMode`, `QualcommEdl`, `MediaTekBrom`) and added `DeviceChipsetInfo` + `SerialPortInfo` correlation.
+- Added `ISerialPortDetector`, `WmiSerialPortDetector`, and `SerialPortAnalyzer` (read-only COM port enumeration).
+- Extended `AdbService` read-only allowlist with `ro.board.platform`, `ro.hardware`, and `ro.boot.hardware`.
+- Added `DiagnosticReport`, `IDiagnosticReportService`, and `DiagnosticReportService` with sanitized JSON and Markdown/TXT export in `DashboardView`, `DeviceManagerView`, and `BrandWorkspaceView`.
+- Added unit tests (`Phase3Milestone1Tests`).
+
 ## [1.0.2-phase2.7] — 2026-12-15
 ### Added & Fixed
 - Cross-layer integration and security audit across Settings, ProcessRunner, ADB, Fastboot, UnifiedDeviceMonitor, DriverInspection, and 13 Manufacturer Modules.

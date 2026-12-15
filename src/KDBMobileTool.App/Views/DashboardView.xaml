@@ -27,6 +27,8 @@
                            Style="{StaticResource MutedLabelStyle}" Margin="0,2,0,0" />
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button Content="Export Report" Command="{Binding ExportDiagnosticReportCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,8,0" />
                 <Button Content="Device Manager" Command="{Binding OpenDeviceManagerCommand}"
                         Style="{StaticResource SecondaryButtonStyle}" Margin="0,0,6,0" />
                 <Button Content="Refresh USB" Command="{Binding RefreshDevicesCommand}"
@@ -139,9 +141,11 @@
                             <DataGridTextColumn Header="Connection Mode" Binding="{Binding ConnectionModeDisplay}" Width="1.0*" />
                             <DataGridTextColumn Header="Status" Binding="{Binding ConnectionStatus}" Width="0.7*" />
                             <DataGridTextColumn Header="USB" Binding="{Binding UsbStatusDisplay}" Width="0.7*" />
-                            <DataGridTextColumn Header="ADB" Binding="{Binding AdbStatusDisplay}" Width="0.75*" />
-                            <DataGridTextColumn Header="Fastboot" Binding="{Binding FastbootStatusDisplay}" Width="0.8*" />
-                            <DataGridTextColumn Header="Driver Health" Binding="{Binding DriverHealthDisplay}" Width="0.85*" />
+                            <DataGridTextColumn Header="ADB" Binding="{Binding AdbStatusDisplay}" Width="0.7*" />
+                            <DataGridTextColumn Header="Fastboot" Binding="{Binding FastbootStatusDisplay}" Width="0.75*" />
+                            <DataGridTextColumn Header="Chipset" Binding="{Binding ChipsetDisplay}" Width="0.85*" />
+                            <DataGridTextColumn Header="COM Port" Binding="{Binding ComPortDisplay}" Width="0.75*" />
+                            <DataGridTextColumn Header="Driver Health" Binding="{Binding DriverHealthDisplay}" Width="0.8*" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

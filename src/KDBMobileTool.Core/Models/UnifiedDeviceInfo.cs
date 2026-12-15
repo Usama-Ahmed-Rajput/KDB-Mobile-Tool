@@ -13,6 +13,9 @@ public enum UnifiedConnectionMode
     Fastboot,
     Recovery,
     Sideload,
+    SamsungDownloadMode,
+    QualcommEdl,
+    MediaTekBrom,
     Disconnected
 }
 
@@ -26,6 +29,8 @@ public sealed record UnifiedDeviceInfo
     public AdbDeviceInfo? AdbInfo { get; init; }
     public FastbootDeviceInfo? FastbootInfo { get; init; }
     public DriverInfo? DriverInfo { get; init; }
+    public SerialPortInfo? SerialPortInfo { get; init; }
+    public DeviceChipsetInfo ChipsetInfo { get; init; } = new();
 
     public string Manufacturer { get; init; } = "Unknown";
     public string Model { get; init; } = "Unknown";
@@ -45,9 +50,20 @@ public sealed record UnifiedDeviceInfo
         UnifiedConnectionMode.Fastboot => "Fastboot / Bootloader",
         UnifiedConnectionMode.Recovery => "Recovery",
         UnifiedConnectionMode.Sideload => "Sideload",
+        UnifiedConnectionMode.SamsungDownloadMode => "Samsung Download Mode",
+        UnifiedConnectionMode.QualcommEdl => "Qualcomm EDL (9008)",
+        UnifiedConnectionMode.MediaTekBrom => "MediaTek BROM / Preloader",
         UnifiedConnectionMode.Disconnected => "Disconnected",
         _ => "Unknown"
     };
+
+    public string ChipsetDisplay => ChipsetInfo.DisplaySummary;
+
+    public string ComPortDisplay => SerialPortInfo is not null
+        ? $"{SerialPortInfo.PortName} ({SerialPortInfo.Description})"
+        : ChipsetInfo.SerialPortName != "None"
+            ? ChipsetInfo.SerialPortName
+            : "None";
 
     public string UsbStatusDisplay =>
         UsbInfo is not null ? UsbInfo.Status.ToString() : "Not Detected";

@@ -62,8 +62,10 @@ public partial class App : Application
         services.AddSingleton<IClipboardService, WpfClipboardService>();
         services.AddSingleton<IPlatformToolsLocator, PlatformToolsLocator>();
         services.AddSingleton<IUsbDeviceDetector, WindowsUsbDeviceDetector>();
+        services.AddSingleton<ISerialPortDetector, WmiSerialPortDetector>();
         services.AddSingleton<IMobileDeviceClassifier, MobileDeviceClassifier>();
         services.AddSingleton<IDriverInspectionService, WindowsDriverInspectionService>();
+        services.AddSingleton<IDiagnosticReportService, DiagnosticReportService>();
         services.AddSingleton<IDeviceManagerService, DeviceManagerService>();
         services.AddSingleton<IAdbService, AdbService>();
         services.AddSingleton<IFastbootService, FastbootService>();

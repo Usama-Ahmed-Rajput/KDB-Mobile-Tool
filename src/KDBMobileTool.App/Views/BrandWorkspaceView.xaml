@@ -51,8 +51,22 @@
         <Border Grid.Row="1" Background="{StaticResource BgSurfaceBrush}"
                 BorderBrush="{StaticResource BorderSubtleBrush}" BorderThickness="1"
                 CornerRadius="4" Padding="10,7" Margin="0,0,0,10">
-            <TextBlock Text="{Binding DeviceMatchStatus}" FontSize="11.5"
-                       Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                    <TextBlock Text="{Binding DeviceMatchStatus}" FontSize="11.5"
+                               Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DeviceChipsetSummary}" FontSize="10.5"
+                               Foreground="{StaticResource TextMutedBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Export Report"
+                        Command="{Binding ExportDiagnosticReportCommand}"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Padding="10,4" FontSize="10.5" Margin="10,0,0,0" VerticalAlignment="Center" />
+            </Grid>
         </Border>
 
         <!-- Main Two-Column Module Workspace -->

@@ -44,6 +44,9 @@ public sealed record AdbDeviceInfo
     public string DeviceCodename { get; init; } = "Unknown";
     public string AndroidVersion { get; init; } = "Unknown";
     public string SdkVersion { get; init; } = "Unknown";
+    public string BoardPlatform { get; init; } = "Unknown";
+    public string Hardware { get; init; } = "Unknown";
+    public string BootHardware { get; init; } = "Unknown";
     public string? TransportId { get; init; }
 
     public bool IsAuthorized => State == AdbDeviceState.Device;

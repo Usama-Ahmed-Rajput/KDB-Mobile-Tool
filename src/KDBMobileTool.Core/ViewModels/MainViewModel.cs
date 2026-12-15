@@ -14,6 +14,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly bool _ownsUnifiedMonitor;
     private readonly IDispatcherService _dispatcher;
     private readonly IAppLogger _logger;
+    private readonly IFilePickerService? _filePicker;
+    private readonly IDiagnosticReportService? _reportService;
+    private readonly ISerialPortDetector? _serialPortDetector;
     private bool _disposed;
 
     [ObservableProperty]
@@ -64,11 +67,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IUnifiedDeviceMonitorService? unifiedMonitor = null,
         IDriverInspectionService? driverInspectionService = null,
         IClipboardService? clipboardService = null,
-        IManufacturerModuleRegistry? moduleRegistry = null)
+        IManufacturerModuleRegistry? moduleRegistry = null,
+        IDiagnosticReportService? reportService = null,
+        ISerialPortDetector? serialPortDetector = null)
     {
         _deviceManager = deviceManager;
         _dispatcher = dispatcher;
         _logger = logger;
+        _filePicker = filePicker;
+        _reportService = reportService;
+        _serialPortDetector = serialPortDetector;
 
         if (unifiedMonitor is null)
         {
@@ -77,7 +85,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 adbService,
                 fastbootService,
                 logger,
-                driverInspectionService: driverInspectionService);
+                driverInspectionService: driverInspectionService,
+                serialPortDetector: serialPortDetector);
             _ownsUnifiedMonitor = true;
         }
         else
@@ -97,8 +106,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             logger,
             dispatcher,
             Navigate,
-            _unifiedMonitor);
-        DeviceManagerViewModel = new DeviceManagerViewModel(deviceManager, dispatcher, _unifiedMonitor);
+            _unifiedMonitor,
+            ExportDiagnosticReportForDeviceAsync);
+        DeviceManagerViewModel = new DeviceManagerViewModel(deviceManager, dispatcher, _unifiedMonitor, ExportDiagnosticReportForDeviceAsync);
         LogsViewModel = new LogsViewModel(logger, dispatcher);
         SettingsViewModel = new SettingsViewModel(settingsService, deviceManager, logger, filePicker);
         AboutViewModel = new AboutViewModel(settingsService);
@@ -109,7 +119,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             adbService,
             fastbootService,
             driverInspectionService,
-            dispatcher);
+            dispatcher,
+            ExportDiagnosticReportForDeviceAsync);
         AdbWorkspaceViewModel = new AdbWorkspaceViewModel(adbService, dispatcher, confirmationService);
         FastbootWorkspaceViewModel = new FastbootWorkspaceViewModel(fastbootService, dispatcher);
         ConfigurationViewModel = new ConfigurationViewModel(settingsService);
@@ -250,6 +261,50 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         await _deviceManager.RefreshAsync(cancellationToken).ConfigureAwait(false);
         await _unifiedMonitor.RefreshAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ExportDiagnosticReportForDeviceAsync(UnifiedDeviceInfo? targetDevice, CancellationToken cancellationToken)
+    {
+        if (_reportService is null || _filePicker is null)
+        {
+            return;
+        }
+
+        var device = targetDevice ?? SelectedDevice;
+        var baseName = device is not null && device.SerialNumber != "Unknown"
+            ? $"kdb-diagnostic-{device.SerialNumber}-{DateTime.Now:yyyyMMdd-HHmmss}"
+            : $"kdb-diagnostic-{DateTime.Now:yyyyMMdd-HHmmss}";
+
+        var savePath = _filePicker.PickSaveReportFile(baseName);
+        if (string.IsNullOrWhiteSpace(savePath))
+        {
+            return;
+        }
+
+        try
+        {
+            IReadOnlyList<SerialPortInfo> ports = _serialPortDetector is not null
+                ? await _serialPortDetector.EnumeratePortsAsync(cancellationToken).ConfigureAwait(false)
+                : Array.Empty<SerialPortInfo>();
+
+            var report = _reportService.BuildReport(device, ports);
+            var content = savePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
+                ? _reportService.FormatAsJson(report)
+                : _reportService.FormatAsMarkdown(report);
+
+            await File.WriteAllTextAsync(savePath, content, cancellationToken).ConfigureAwait(false);
+            _logger.LogInfo("Report", $"Exported diagnostic report to '{Path.GetFileName(savePath)}'.");
+            _dispatcher.Invoke(() => OperationStatusText = $"Diagnostic report exported: {Path.GetFileName(savePath)}");
+        }
+        catch (OperationCanceledException)
+        {
+            _logger.LogWarning("Report", "Diagnostic report export cancelled.");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Report", "Failed to export diagnostic report.", ex);
+            _dispatcher.Invoke(() => OperationStatusText = $"Report export failed: {ex.Message}");
+        }
     }
 
     partial void OnSelectedDeviceChanged(UnifiedDeviceInfo? value)

@@ -24,7 +24,12 @@ dotnet test KDBMobileTool.sln
 - Windows driver inspection: healthy/signed drivers, Code 28/10/31/39/22 PnP error mapping, OEM VID identification, unknown USB filtering, WMI exceptions, cancellation, multi-device, and `UnifiedDeviceMonitorService` driver-health correlation (`DriverInspectionTests`).
 - Modular manufacturer architecture: all 13 DI module registrations, registry lookup, unknown OEM fallback to Universal, Apple/Android protocol separation, connection-mode capability filtering, Samsung Download Mode vs Fastboot separation, and `BrandWorkspaceViewModel` dynamic updates (`ManufacturerModuleTests`).
 - End-to-end Phase 2 integration: full DI resolution & disposal, navigation across all 10 sections and 13 brands, and USB arrival/removal propagation through `UnifiedDeviceMonitorService` to `MainViewModel` and `BrandWorkspaceViewModel` (`Phase2IntegrationTests`).
+- Phase 3.1 diagnostics & correlation: Samsung Download Mode, Qualcomm EDL, MediaTek BROM/Preloader classification, COM port extraction/correlation, ADB chipset property parsing, sanitized JSON/Markdown diagnostic report export, and cancellation/error handling (`Phase3Milestone1Tests`).
 
-## Physical Hardware Testing
+## Physical Hardware Verification Checklist
 - **Not performed** in this environment unless explicitly noted with attached physical Android/iOS hardware.
-- WMI enumeration and hot-plug events are verified via architecture and unit-tested orchestration; physical handset plug/unplug testing should be performed on a technician workstation with target USB devices.
+- WMI enumeration, COM port correlation, and hot-plug events are verified via architecture and unit-tested orchestration; physical handset verification should validate:
+  1. Samsung device in MTP/ADB and Download Mode (`VID 04E8`, `PID 685D`, `SAMSUNG Mobile USB Modem` COM port).
+  2. Qualcomm device in ADB (`ro.board.platform`) and EDL (`VID 05C6`, `PID 9008`, `QDLoader 9008` COM port).
+  3. MediaTek device in ADB (`ro.hardware`) and Preloader/BROM (`VID 0E8D`, `PID 2000/0003`).
+  4. Exporting `.md` and `.json` diagnostic reports for a live connected handset.
