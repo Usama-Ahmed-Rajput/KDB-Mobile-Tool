@@ -29,6 +29,9 @@
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
             <views:DashboardView />
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:DiagnosticsViewModel}">
+            <views:DiagnosticsView />
+        </DataTemplate>
         <DataTemplate DataType="{x:Type vm:DeviceManagerViewModel}">
             <views:DeviceManagerView />
         </DataTemplate>
@@ -229,6 +232,17 @@
                                       Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
                                       Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" />
                                 <TextBlock Text="Dashboard" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
+                            </StackPanel>
+                        </RadioButton>
+
+                        <RadioButton Style="{StaticResource SecondaryNavButtonStyle}"
+                                     IsChecked="{Binding CurrentSection, Converter={StaticResource NavEquals}, ConverterParameter=Diagnostics, Mode=OneWay}"
+                                     Command="{Binding NavigateCommand}" CommandParameter="{x:Static models:NavigationSection.Diagnostics}">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="M12,2A10,10 0 0,0 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M11,16.5L6.5,12L7.91,10.59L11,13.67L16.59,8.09L18,9.5L11,16.5Z"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}"
+                                      Width="12" Height="12" Stretch="Uniform" Margin="0,0,6,0" />
+                                <TextBlock Text="Diagnostics" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=RadioButton}}" />
                             </StackPanel>
                         </RadioButton>
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2-phase3.3] — 2026-12-15
+### Added
+- Added `AdvancedDiagnosticModels`, `IDiagnosticRuleEngine`, `DiagnosticRuleEngine`, `IDiagnosticHistoryService`, and `JsonDiagnosticHistoryService` with atomic, sanitized local history persistence.
+- Added dedicated `DiagnosticsView` & `DiagnosticsViewModel` in the secondary navigation bar with severity filtering, evidence inspector, recommendations, history search, and cancellation.
+- Extended `DiagnosticReportService` to export detailed `DiagnosticSessionSummary` findings in JSON and Markdown reports.
+- Added unit and DI tests (`Phase3Milestone3Tests`).
+
 ## [1.0.2-phase3.2] — 2026-12-15
 ### Added
 - Added `DeviceIntelligenceModels`, `IDeviceIntelligenceService`, and `DeviceIntelligenceService` for confidence-based identification, hardware provenance (`Detected` vs `Inferred`), conflict detection, and modular read-only diagnostic recommendations.

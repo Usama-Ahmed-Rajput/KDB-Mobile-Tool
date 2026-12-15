@@ -26,6 +26,7 @@ dotnet test KDBMobileTool.sln
 - End-to-end Phase 2 integration: full DI resolution & disposal, navigation across all 10 sections and 13 brands, and USB arrival/removal propagation through `UnifiedDeviceMonitorService` to `MainViewModel` and `BrandWorkspaceViewModel` (`Phase2IntegrationTests`).
 - Phase 3.1 diagnostics & correlation: Samsung Download Mode, Qualcomm EDL, MediaTek BROM/Preloader classification, COM port extraction/correlation, ADB chipset property parsing, sanitized JSON/Markdown diagnostic report export, and cancellation/error handling (`Phase3Milestone1Tests`).
 - Phase 3.2 device intelligence & diagnostics: confidence scoring (`Confirmed`, `HighConfidence`, `Partial`, `Unknown`), detected-vs-inferred provenance, metadata conflict detection, missing fields, unauthorized ADB & missing-driver recommendations, Fastboot-only & Apple separation, cancellation, and DI resolution (`Phase3Milestone2Tests`).
+- Phase 3.3 technician diagnostics & history: diagnostic rule evaluation, health classification (`Healthy`, `Warning`, `Critical`, `Disconnected`), concurrent scan prevention, cancellation, sanitized `JsonDiagnosticHistoryService` persistence & corrupt-JSON recovery, session report export, and `DiagnosticsViewModel` state/filter transitions (`Phase3Milestone3Tests`).
 
 ## Physical Hardware Verification Checklist
 - **Not performed** in this environment unless explicitly noted with attached physical Android/iOS hardware.

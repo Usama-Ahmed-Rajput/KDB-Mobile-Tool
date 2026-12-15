@@ -31,7 +31,8 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
     public DiagnosticReport BuildReport(
         UnifiedDeviceInfo? device,
         IReadOnlyList<SerialPortInfo>? correlatedPorts = null,
-        IReadOnlyList<string>? extraWarnings = null)
+        IReadOnlyList<string>? extraWarnings = null,
+        DiagnosticSessionSummary? diagnosticSession = null)
     {
         var warnings = new List<string>();
         var unavailable = new List<string>();
@@ -59,7 +60,9 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
                 DeviceIdentity = "No Device Connected",
                 CorrelatedPorts = correlatedPorts?.Where(p => p.IsMobileRelevant).ToList() ?? [],
                 Warnings = warnings,
-                UnavailableFields = unavailable
+                UnavailableFields = unavailable,
+                OverallHealth = diagnosticSession?.OverallHealthDisplay ?? "Disconnected",
+                DetailedFindings = SanitizeFindings(diagnosticSession?.Findings)
             };
         }
 
@@ -123,8 +126,25 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
             FirstDetectedAt = device.FirstDetectedAt,
             LastUpdatedAt = device.LastUpdatedAt,
             Warnings = warnings,
-            UnavailableFields = unavailable
+            UnavailableFields = unavailable,
+            OverallHealth = diagnosticSession?.OverallHealthDisplay ?? "Unknown",
+            DetailedFindings = SanitizeFindings(diagnosticSession?.Findings)
         };
+    }
+
+    private static IReadOnlyList<DiagnosticRuleResult> SanitizeFindings(IReadOnlyList<DiagnosticRuleResult>? findings)
+    {
+        if (findings is null || findings.Count == 0)
+        {
+            return Array.Empty<DiagnosticRuleResult>();
+        }
+
+        return findings.Select(f => f with
+        {
+            Description = SanitizeText(f.Description),
+            Evidence = SanitizeText(f.Evidence),
+            RecommendedAction = SanitizeText(f.RecommendedAction)
+        }).ToList();
     }
 
     public string FormatAsJson(DiagnosticReport report)
@@ -147,6 +167,7 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
         sb.AppendLine($"- **Model**: {report.Model}");
         sb.AppendLine($"- **Serial Number**: {report.SerialNumber}");
         sb.AppendLine($"- **Connection Mode**: {report.ConnectionMode}");
+        sb.AppendLine($"- **Overall Health**: {report.OverallHealth}");
         sb.AppendLine();
         sb.AppendLine("## Transport & Driver Status");
         sb.AppendLine($"- **USB Status**: {report.UsbStatus}");
@@ -195,6 +216,18 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
         {
             sb.AppendLine("## Unavailable Fields");
             sb.AppendLine($"- {string.Join(", ", report.UnavailableFields)}");
+        }
+
+        if (report.DetailedFindings.Count > 0)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Diagnostic Findings");
+            foreach (var f in report.DetailedFindings)
+            {
+                sb.AppendLine($"- **[{f.Severity}] {f.CheckId} ({f.Category})**: {SanitizeText(f.Description)}");
+                sb.AppendLine($"  - Evidence: {SanitizeText(f.Evidence)}");
+                sb.AppendLine($"  - Recommendation: {SanitizeText(f.RecommendedAction)}");
+            }
         }
 
         return sb.ToString();

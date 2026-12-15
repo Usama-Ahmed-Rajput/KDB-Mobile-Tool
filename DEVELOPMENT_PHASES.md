@@ -75,3 +75,10 @@
   - Added `DeviceIntelligenceModels` (`IdentificationConfidence`, `PropertyOrigin`, `HardwareFieldValue`, `HardwareIntelligenceProfile`, `DiagnosticCheckItem`, `DeviceIntelligenceResult`) and `IDeviceIntelligenceService`.
   - Implemented `DeviceIntelligenceService` with confidence scoring (`Confirmed`, `HighConfidence`, `Partial`, `Unknown`), explicit detected-vs-inferred provenance, metadata conflict detection, missing-field tracking, and actionable technician recommendations.
   - Integrated Device Intelligence & Hardware Diagnostics panels into `DashboardView`, `DeviceManagerView`, and `BrandWorkspaceView`.
+
+## Phase 3.3 — Advanced Device Diagnostics, Live Monitoring & Technician Workflows (Current)
+- Status: **Implemented** (Phase 3.3 only)
+- Deliverables:
+  - Implemented `DiagnosticRuleEngine` with unique check IDs (`USB-*`, `ADB-*`, `FB-*`, `DRV-*`, `COM-*`, `CHIP-*`, `META-*`, `OEM-*`), 4 severity levels, single-flight concurrency protection, and OEM-aware recommendations.
+  - Implemented `JsonDiagnosticHistoryService` for sanitized, atomic local persistence of diagnostic sessions (`%LOCALAPPDATA%\KDBMobileTool\diagnostic-history.json`).
+  - Added dedicated `DiagnosticsView` & `DiagnosticsViewModel` with severity filtering, result evidence inspector, recommendations, history browsing/search, cancellation, and integrated JSON/Markdown report export.

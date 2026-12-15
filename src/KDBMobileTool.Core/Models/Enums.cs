@@ -6,6 +6,7 @@ namespace KDBMobileTool.Core.Models;
 public enum NavigationSection
 {
     Dashboard,
+    Diagnostics,
     Adb,
     Fastboot,
     DeviceManager,

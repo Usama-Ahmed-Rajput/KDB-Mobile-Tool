@@ -74,7 +74,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IManufacturerModuleRegistry? moduleRegistry = null,
         IDiagnosticReportService? reportService = null,
         ISerialPortDetector? serialPortDetector = null,
-        IDeviceIntelligenceService? intelligenceService = null)
+        IDeviceIntelligenceService? intelligenceService = null,
+        IDiagnosticRuleEngine? ruleEngine = null,
+        IDiagnosticHistoryService? historyService = null)
     {
         _deviceManager = deviceManager;
         _dispatcher = dispatcher;
@@ -104,6 +106,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ApplicationVersion = settingsService.Current.Version;
         OwnerName = settingsService.Current.OwnerName;
         Brands = BrandCatalog.All;
+
+        var resolvedRegistry = moduleRegistry ?? new ManufacturerModuleRegistry(Array.Empty<IManufacturerModule>());
+        var resolvedRuleEngine = ruleEngine ?? new DiagnosticRuleEngine(_intelligenceService, resolvedRegistry, logger);
+        var resolvedHistory = historyService ?? new KDBMobileTool.Core.Services.InMemoryDiagnosticHistoryFallback();
 
         DashboardViewModel = new DashboardViewModel(
             deviceManager,
@@ -138,6 +144,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         FastbootWorkspaceViewModel = new FastbootWorkspaceViewModel(fastbootService, dispatcher);
         ConfigurationViewModel = new ConfigurationViewModel(settingsService);
         DriversViewModel = new DriversViewModel(driverInspectionService, dispatcher, clipboardService, filePicker, logger);
+        DiagnosticsViewModel = new DiagnosticsViewModel(
+            resolvedRuleEngine,
+            resolvedHistory,
+            dispatcher,
+            logger,
+            _unifiedMonitor,
+            ExportDiagnosticReportWithSessionAsync);
 
         _currentViewModel = DashboardViewModel;
 
@@ -159,6 +172,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public FastbootWorkspaceViewModel FastbootWorkspaceViewModel { get; }
     public ConfigurationViewModel ConfigurationViewModel { get; }
     public DriversViewModel DriversViewModel { get; }
+    public DiagnosticsViewModel DiagnosticsViewModel { get; }
 
     public string ApplicationVersion { get; }
     public string OwnerName { get; }
@@ -187,6 +201,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ActiveModuleTitle = "Dashboard";
                 ActiveModuleStatus = "Active";
                 ActiveModuleDescription = "Compact mobile device overview, USB monitoring status, and recent logs.";
+                break;
+            case NavigationSection.Diagnostics:
+                CurrentViewModel = DiagnosticsViewModel;
+                ActiveModuleTitle = "Diagnostics";
+                ActiveModuleStatus = "Active (Read-Only)";
+                ActiveModuleDescription = "Modular diagnostic rule engine, live health checks, and local session history.";
                 break;
             case NavigationSection.Adb:
                 CurrentViewModel = AdbWorkspaceViewModel;
@@ -276,7 +296,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         await _unifiedMonitor.RefreshAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task ExportDiagnosticReportForDeviceAsync(UnifiedDeviceInfo? targetDevice, CancellationToken cancellationToken)
+    private Task ExportDiagnosticReportForDeviceAsync(UnifiedDeviceInfo? targetDevice, CancellationToken cancellationToken) =>
+        ExportDiagnosticReportWithSessionAsync(targetDevice, DiagnosticsViewModel.CurrentSession, cancellationToken);
+
+    private async Task ExportDiagnosticReportWithSessionAsync(
+        UnifiedDeviceInfo? targetDevice,
+        DiagnosticSessionSummary? session,
+        CancellationToken cancellationToken)
     {
         if (_reportService is null || _filePicker is null)
         {
@@ -300,7 +326,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? await _serialPortDetector.EnumeratePortsAsync(cancellationToken).ConfigureAwait(false)
                 : Array.Empty<SerialPortInfo>();
 
-            var report = _reportService.BuildReport(device, ports);
+            var report = _reportService.BuildReport(device, ports, diagnosticSession: session);
             var content = savePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
                 ? _reportService.FormatAsJson(report)
                 : _reportService.FormatAsMarkdown(report);
@@ -398,6 +424,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         DashboardViewModel.Dispose();
         DeviceManagerViewModel.Dispose();
+        DiagnosticsViewModel.Dispose();
         LogsViewModel.Dispose();
     }
 }

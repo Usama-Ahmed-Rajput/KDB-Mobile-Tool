@@ -22,4 +22,6 @@ public sealed record DiagnosticReport
     public DateTimeOffset? LastUpdatedAt { get; init; }
     public IReadOnlyList<string> Warnings { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> UnavailableFields { get; init; } = Array.Empty<string>();
+    public string OverallHealth { get; init; } = "Unknown";
+    public IReadOnlyList<DiagnosticRuleResult> DetailedFindings { get; init; } = Array.Empty<DiagnosticRuleResult>();
 }

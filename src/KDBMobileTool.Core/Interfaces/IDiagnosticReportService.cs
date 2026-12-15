@@ -10,7 +10,8 @@ public interface IDiagnosticReportService
     DiagnosticReport BuildReport(
         UnifiedDeviceInfo? device,
         IReadOnlyList<SerialPortInfo>? correlatedPorts = null,
-        IReadOnlyList<string>? extraWarnings = null);
+        IReadOnlyList<string>? extraWarnings = null,
+        DiagnosticSessionSummary? diagnosticSession = null);
 
     string FormatAsJson(DiagnosticReport report);
     string FormatAsMarkdown(DiagnosticReport report);

@@ -67,6 +67,8 @@ public partial class App : Application
         services.AddSingleton<IDriverInspectionService, WindowsDriverInspectionService>();
         services.AddSingleton<IDiagnosticReportService, DiagnosticReportService>();
         services.AddSingleton<IDeviceIntelligenceService, DeviceIntelligenceService>();
+        services.AddSingleton<IDiagnosticRuleEngine, DiagnosticRuleEngine>();
+        services.AddSingleton<IDiagnosticHistoryService, JsonDiagnosticHistoryService>();
         services.AddSingleton<IDeviceManagerService, DeviceManagerService>();
         services.AddSingleton<IAdbService, AdbService>();
         services.AddSingleton<IFastbootService, FastbootService>();
