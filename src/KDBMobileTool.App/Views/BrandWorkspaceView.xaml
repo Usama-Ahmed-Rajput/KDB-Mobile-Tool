@@ -117,8 +117,12 @@
                         <Grid Margin="0,0,0,6">
                             <TextBlock Text="FIRMWARE INSPECTION &amp; COMPATIBILITY (READ-ONLY)" FontSize="9.5" FontWeight="SemiBold"
                                        Foreground="{StaticResource TextMutedBrush}" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding CompatibilityResult.VerdictDisplay}" FontSize="10" FontWeight="SemiBold"
-                                       Foreground="{StaticResource StatusWarnBrush}" HorizontalAlignment="Right" />
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <TextBlock Text="{Binding CompatibilityResult.ScoreDisplay, StringFormat=Score: {0} • }" FontSize="10"
+                                           Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding CompatibilityResult.VerdictDisplay}" FontSize="10" FontWeight="SemiBold"
+                                           Foreground="{StaticResource StatusWarnBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
                         </Grid>
                         <Grid Margin="0,0,0,6">
                             <Grid.ColumnDefinitions>
@@ -161,13 +165,29 @@
                                            Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="BOARD / PLATFORM" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
+                                <TextBlock Text="BOARD / ANDROID / PATCH" FontSize="9" Foreground="{StaticResource TextMutedBrush}" />
                                 <TextBlock Text="{Binding InspectedFirmware.BoardOrPlatformDisplay, TargetNullValue=-}" FontSize="10.5" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding CompatibilityResult.Explanation}" FontSize="10"
-                                           Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis"
-                                           ToolTip="{Binding CompatibilityResult.Explanation}" />
+                                <TextBlock FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" TextTrimming="CharacterEllipsis">
+                                    <Run Text="{Binding InspectedFirmware.AndroidVersion, TargetNullValue=-, Mode=OneWay}" />
+                                    <Run Text=" / " />
+                                    <Run Text="{Binding InspectedFirmware.SecurityPatchLevel, TargetNullValue=-, Mode=OneWay}" />
+                                </TextBlock>
                             </StackPanel>
                         </Grid>
+                        <TextBlock Text="{Binding CompatibilityResult.Explanation}" FontSize="10"
+                                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,6" />
+                        <ItemsControl ItemsSource="{Binding InspectedFirmware.Issues}" Margin="0,0,0,6">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <TextBlock FontSize="9.5" Foreground="{StaticResource StatusWarnBrush}" TextWrapping="Wrap">
+                                        <Run Text="[" />
+                                        <Run Text="{Binding Severity, Mode=OneWay}" />
+                                        <Run Text="] " />
+                                        <Run Text="{Binding Message, Mode=OneWay}" />
+                                    </TextBlock>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
                         <StackPanel Orientation="Horizontal">
                             <Button Content="Flash Firmware (Disabled — Read-Only Phase)" IsEnabled="False"
                                     Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,10,0" />

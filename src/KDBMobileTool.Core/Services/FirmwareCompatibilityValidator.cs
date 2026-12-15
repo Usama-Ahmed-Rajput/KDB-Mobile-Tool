@@ -38,7 +38,18 @@ public sealed class FirmwareCompatibilityValidator : IFirmwareCompatibilityValid
 
         var matched = new List<string>();
         var mismatched = new List<string>();
+        var conflicts = new List<string>();
         var missing = new List<string>();
+
+        if (intelligence?.Conflicts.Count > 0)
+        {
+            conflicts.AddRange(intelligence.Conflicts);
+        }
+
+        foreach (var issue in package.Issues.Where(i => i.Code == "CONFLICTING_METADATA"))
+        {
+            conflicts.Add(issue.Message);
+        }
 
         // 1. Manufacturer comparison
         var deviceMfg = intelligence?.Hardware.Manufacturer.Origin != PropertyOrigin.Unavailable &&
@@ -132,15 +143,45 @@ public sealed class FirmwareCompatibilityValidator : IFirmwareCompatibilityValid
             }
         }
 
+        // 4. Region comparison (when reported by both package and device)
+        if (IsKnown(package.Region))
+        {
+            var deviceRegion = device.AdbInfo?.DeviceCodename is not null &&
+                               package.RawProperties.TryGetValue("device-region", out var dr) &&
+                               IsKnown(dr)
+                ? dr
+                : "Unknown";
+
+            if (IsKnown(deviceRegion))
+            {
+                if (MatchesToken(package.Region, deviceRegion))
+                {
+                    matched.Add($"Region ({package.Region})");
+                }
+                else
+                {
+                    mismatched.Add($"Region: package '{package.Region}' vs device '{deviceRegion}'");
+                }
+            }
+            else
+            {
+                missing.Add("Device Region");
+            }
+        }
+
+        var score = ComputeMatchScore(matched.Count, mismatched.Count, missing.Count, conflicts.Count, hardwareMatchFound);
+
         // Evaluate verdict
         if (mismatched.Count > 0)
         {
             return new CompatibilityCheckResult
             {
                 Verdict = CompatibilityVerdict.Incompatible,
+                MatchScore = score,
                 Explanation = $"Incompatible firmware: {string.Join("; ", mismatched)}.",
                 MatchedFields = matched,
                 MismatchedFields = mismatched,
+                ConflictingProperties = conflicts,
                 MissingFields = missing
             };
         }
@@ -150,21 +191,27 @@ public sealed class FirmwareCompatibilityValidator : IFirmwareCompatibilityValid
             return new CompatibilityCheckResult
             {
                 Verdict = CompatibilityVerdict.InsufficientData,
+                MatchScore = score,
                 Explanation = matched.Count > 0
                     ? "Manufacturer-only or non-specific match is insufficient to confirm firmware compatibility."
                     : "Insufficient device or package hardware identifiers to verify compatibility.",
                 MatchedFields = matched,
+                ConflictingProperties = conflicts,
                 MissingFields = missing
             };
         }
 
-        if (missing.Count > 0 || intelligence?.Confidence == IdentificationConfidence.Partial)
+        if (conflicts.Count > 0 || missing.Count > 0 || intelligence?.Confidence == IdentificationConfidence.Partial)
         {
             return new CompatibilityCheckResult
             {
                 Verdict = CompatibilityVerdict.Warning,
-                Explanation = $"Partial match ({string.Join(", ", matched)}), but some fields could not be verified ({string.Join(", ", missing)}).",
+                MatchScore = score,
+                Explanation = conflicts.Count > 0
+                    ? $"Partial/conflicted match ({string.Join(", ", matched)}): {string.Join("; ", conflicts)}."
+                    : $"Partial match ({string.Join(", ", matched)}), but some fields could not be verified ({string.Join(", ", missing)}).",
                 MatchedFields = matched,
+                ConflictingProperties = conflicts,
                 MissingFields = missing
             };
         }
@@ -172,9 +219,31 @@ public sealed class FirmwareCompatibilityValidator : IFirmwareCompatibilityValid
         return new CompatibilityCheckResult
         {
             Verdict = CompatibilityVerdict.Compatible,
-            Explanation = $"Verified match on {string.Join(", ", matched)}. Firmware flashing remains disabled in Phase 3.4.",
+            MatchScore = score,
+            Explanation = $"Verified match on {string.Join(", ", matched)}. Firmware flashing remains disabled in Phase 3.5.",
             MatchedFields = matched
         };
+    }
+
+    private static int ComputeMatchScore(
+        int matchedCount,
+        int mismatchedCount,
+        int missingCount,
+        int conflictCount,
+        bool hardwareMatchFound)
+    {
+        if (mismatchedCount > 0)
+        {
+            return 0;
+        }
+
+        if (!hardwareMatchFound)
+        {
+            return matchedCount > 0 ? 25 : 0;
+        }
+
+        var score = 60 + Math.Min(40, matchedCount * 15) - (missingCount * 10) - (conflictCount * 20);
+        return Math.Clamp(score, 10, 100);
     }
 
     private static bool IsKnown(string? value) =>

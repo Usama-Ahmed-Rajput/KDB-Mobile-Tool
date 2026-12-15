@@ -32,7 +32,9 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
         UnifiedDeviceInfo? device,
         IReadOnlyList<SerialPortInfo>? correlatedPorts = null,
         IReadOnlyList<string>? extraWarnings = null,
-        DiagnosticSessionSummary? diagnosticSession = null)
+        DiagnosticSessionSummary? diagnosticSession = null,
+        FirmwarePackageMetadata? inspectedFirmware = null,
+        CompatibilityCheckResult? firmwareCompatibility = null)
     {
         var warnings = new List<string>();
         var unavailable = new List<string>();
@@ -62,7 +64,9 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
                 Warnings = warnings,
                 UnavailableFields = unavailable,
                 OverallHealth = diagnosticSession?.OverallHealthDisplay ?? "Disconnected",
-                DetailedFindings = SanitizeFindings(diagnosticSession?.Findings)
+                DetailedFindings = SanitizeFindings(diagnosticSession?.Findings),
+                InspectedFirmware = SanitizeFirmware(inspectedFirmware),
+                FirmwareCompatibility = SanitizeCompatibility(firmwareCompatibility)
             };
         }
 
@@ -128,7 +132,31 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
             Warnings = warnings,
             UnavailableFields = unavailable,
             OverallHealth = diagnosticSession?.OverallHealthDisplay ?? "Unknown",
-            DetailedFindings = SanitizeFindings(diagnosticSession?.Findings)
+            DetailedFindings = SanitizeFindings(diagnosticSession?.Findings),
+            InspectedFirmware = SanitizeFirmware(inspectedFirmware),
+            FirmwareCompatibility = SanitizeCompatibility(firmwareCompatibility)
+        };
+    }
+
+    private static FirmwarePackageMetadata? SanitizeFirmware(FirmwarePackageMetadata? fw)
+    {
+        if (fw is null) return null;
+        return fw with
+        {
+            FilePath = SanitizeText(fw.FileName),
+            BuildFingerprint = SanitizeText(fw.BuildFingerprint),
+            Issues = fw.Issues.Select(i => i with { Message = SanitizeText(i.Message) }).ToList(),
+            RawProperties = fw.RawProperties.ToDictionary(k => k.Key, v => SanitizeText(v.Value))
+        };
+    }
+
+    private static CompatibilityCheckResult? SanitizeCompatibility(CompatibilityCheckResult? comp)
+    {
+        if (comp is null) return null;
+        return comp with
+        {
+            Explanation = SanitizeText(comp.Explanation),
+            ConflictingProperties = comp.ConflictingProperties.Select(SanitizeText).ToList()
         };
     }
 
@@ -227,6 +255,21 @@ public sealed partial class DiagnosticReportService : IDiagnosticReportService
                 sb.AppendLine($"- **[{f.Severity}] {f.CheckId} ({f.Category})**: {SanitizeText(f.Description)}");
                 sb.AppendLine($"  - Evidence: {SanitizeText(f.Evidence)}");
                 sb.AppendLine($"  - Recommendation: {SanitizeText(f.RecommendedAction)}");
+            }
+        }
+
+        if (report.InspectedFirmware is { } fw)
+        {
+            sb.AppendLine();
+            sb.AppendLine("## Firmware Analysis & Compatibility");
+            sb.AppendLine($"- **Package**: {SanitizeText(fw.FileName)} ({fw.FormatDisplay})");
+            sb.AppendLine($"- **Integrity**: {SanitizeText(fw.IntegrityStatus)}");
+            sb.AppendLine($"- **Target**: {SanitizeText(fw.Manufacturer)} / {SanitizeText(fw.Model)} (Board: {SanitizeText(fw.BoardOrPlatformDisplay)})");
+            sb.AppendLine($"- **Android / Security Patch**: {SanitizeText(fw.AndroidVersion)} / {SanitizeText(fw.SecurityPatchLevel)}");
+            if (report.FirmwareCompatibility is { } comp)
+            {
+                sb.AppendLine($"- **Compatibility Verdict**: {comp.VerdictDisplay} (Score: {comp.ScoreDisplay})");
+                sb.AppendLine($"- **Explanation**: {SanitizeText(comp.Explanation)}");
             }
         }
 

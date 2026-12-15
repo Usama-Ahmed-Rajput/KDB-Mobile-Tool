@@ -11,7 +11,9 @@ public interface IDiagnosticReportService
         UnifiedDeviceInfo? device,
         IReadOnlyList<SerialPortInfo>? correlatedPorts = null,
         IReadOnlyList<string>? extraWarnings = null,
-        DiagnosticSessionSummary? diagnosticSession = null);
+        DiagnosticSessionSummary? diagnosticSession = null,
+        FirmwarePackageMetadata? inspectedFirmware = null,
+        CompatibilityCheckResult? firmwareCompatibility = null);
 
     string FormatAsJson(DiagnosticReport report);
     string FormatAsMarkdown(DiagnosticReport report);

@@ -330,7 +330,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 ? await _serialPortDetector.EnumeratePortsAsync(cancellationToken).ConfigureAwait(false)
                 : Array.Empty<SerialPortInfo>();
 
-            var report = _reportService.BuildReport(device, ports, diagnosticSession: session);
+            var report = _reportService.BuildReport(
+                device,
+                ports,
+                diagnosticSession: session,
+                inspectedFirmware: BrandWorkspaceViewModel.InspectedFirmware,
+                firmwareCompatibility: BrandWorkspaceViewModel.InspectedFirmware is not null
+                    ? BrandWorkspaceViewModel.CompatibilityResult
+                    : null);
             var content = savePath.EndsWith(".json", StringComparison.OrdinalIgnoreCase)
                 ? _reportService.FormatAsJson(report)
                 : _reportService.FormatAsMarkdown(report);

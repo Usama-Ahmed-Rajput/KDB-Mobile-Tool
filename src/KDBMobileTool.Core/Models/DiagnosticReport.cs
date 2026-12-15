@@ -24,4 +24,6 @@ public sealed record DiagnosticReport
     public IReadOnlyList<string> UnavailableFields { get; init; } = Array.Empty<string>();
     public string OverallHealth { get; init; } = "Unknown";
     public IReadOnlyList<DiagnosticRuleResult> DetailedFindings { get; init; } = Array.Empty<DiagnosticRuleResult>();
+    public FirmwarePackageMetadata? InspectedFirmware { get; init; }
+    public CompatibilityCheckResult? FirmwareCompatibility { get; init; }
 }

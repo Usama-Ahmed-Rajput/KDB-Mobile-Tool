@@ -13,7 +13,7 @@
    - **Manufacturers**: `ManufacturerModuleBase` and 13 dedicated `IManufacturerModule` implementations (`Xiaomi`, `Samsung`, `Huawei`, `OPPO`, `Vivo`, `LG`, `Nokia`, `Lenovo`, `Tecno`, `Infinix`, `Motorola`, `Apple`, `Universal`).
    - **Execution**: `AsyncProcessRunner` (`ProcessStartInfo.ArgumentList`, concurrent stdout/stderr draining, timeout & cancellation tree-kill).
    - **Android**: `PlatformToolsLocator` (4-tier discovery for `adb.exe`/`fastboot.exe`), `AdbService` (allowlisted read-only ADB commands), `FastbootService` (allowlisted read-only Fastboot commands).
-   - **Firmware**: `FirmwarePackageInspector` (offline, streaming, read-only parser for Fastboot ZIP, OTA ZIP, Samsung TAR.MD5, Qualcomm XML, and MediaTek Scatter with ZIP Slip and XXE protections).
+   - **Firmware**: `FirmwarePackageInspector` (offline, streaming, read-only parser for Fastboot ZIP, OTA ZIP, Samsung TAR.MD5, Qualcomm XML, and MediaTek Scatter with ZIP Slip, duplicate/conflict detection, fingerprint/patch extraction, and XXE protections).
    - **USB & Drivers**: `WindowsUsbDeviceDetector`, `WmiSerialPortDetector`, and `WindowsDriverInspectionService` using `System.Management` (`Win32_PnPEntity`, `Win32_PnPSignedDriver`, and `__InstanceCreationEvent` / `__InstanceDeletionEvent` watchers).
    - **Logging**: `FileAppLogger` writing structured daily log files to `%LOCALAPPDATA%\KDBMobileTool\Logs` and maintaining an in-memory buffer.
    - **Configuration & Persistence**: `JsonSettingsService` (atomic JSON persistence at `%LOCALAPPDATA%\KDBMobileTool\settings.json`) and `JsonDiagnosticHistoryService` (atomic sanitized session history at `%LOCALAPPDATA%\KDBMobileTool\diagnostic-history.json`).

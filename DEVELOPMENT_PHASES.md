@@ -90,3 +90,11 @@
   - Implemented streaming, read-only `FirmwarePackageInspector` for Android Fastboot ZIP (`android-info.txt`), Android OTA ZIP (`payload_properties.txt` / metadata), Samsung `.tar.md5` (TAR header + MD5 verification), Qualcomm XML (`rawprogram*.xml` / `patch*.xml`), and MediaTek `scatter.txt`, with ZIP Slip, size/entry-count, and XXE protections.
   - Implemented `FirmwareCompatibilityValidator` enforcing exact/partial/mismatch/insufficient-data verdicts and rejecting manufacturer-only matching.
   - Upgraded `BrandWorkspaceViewModel` and `BrandWorkspaceView.xaml` with offline firmware inspection & compatibility validation while keeping firmware flashing disabled.
+
+## Phase 3.5 — Advanced Firmware Intelligence, Package Analysis & Servicing Readiness (Current)
+- Status: **Implemented** (Phase 3.5 only)
+- Deliverables:
+  - Extended `FirmwarePackageMetadata` with `AndroidVersion`, `SecurityPatchLevel`, `BuildFingerprint`, `BuildNumber`, `Region`, `DetectedImages`, `EntryCount`, and per-field `FieldOrigins` (`Detected`, `Inferred`, `Unavailable`).
+  - Enhanced `FirmwarePackageInspector` with OTA fingerprint parsing, duplicate archive entry detection, conflicting metadata detection, and incomplete package warnings.
+  - Enhanced `FirmwareCompatibilityValidator` with deterministic `MatchScore` (`0..100`), region comparison, and `ConflictingProperties` downgrade handling.
+  - Integrated sanitized firmware analysis and compatibility results into `DiagnosticReportService` JSON/Markdown exports and upgraded `BrandWorkspaceView`.

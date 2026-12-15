@@ -36,9 +36,17 @@ public sealed record FirmwarePackageMetadata
     public string Platform { get; init; } = "Unknown";
     public string Codename { get; init; } = "Unknown";
     public string BuildVersion { get; init; } = "Unknown";
+    public string AndroidVersion { get; init; } = "Unknown";
+    public string SecurityPatchLevel { get; init; } = "Unknown";
+    public string BuildFingerprint { get; init; } = "Unknown";
+    public string BuildNumber { get; init; } = "Unknown";
+    public string Region { get; init; } = "Unknown";
+    public int EntryCount { get; init; }
     public string IntegrityStatus { get; init; } = "Unverified";
     public bool IsValidPackage { get; init; }
+    public IReadOnlyList<string> DetectedImages { get; init; } = Array.Empty<string>();
     public IReadOnlyList<FirmwareValidationIssue> Issues { get; init; } = Array.Empty<FirmwareValidationIssue>();
+    public IReadOnlyDictionary<string, PropertyOrigin> FieldOrigins { get; init; } = new Dictionary<string, PropertyOrigin>();
     public IReadOnlyDictionary<string, string> RawProperties { get; init; } = new Dictionary<string, string>();
 
     public string FormatDisplay => Format switch
@@ -76,10 +84,14 @@ public enum CompatibilityVerdict
 public sealed record CompatibilityCheckResult
 {
     public CompatibilityVerdict Verdict { get; init; } = CompatibilityVerdict.InsufficientData;
+    public int MatchScore { get; init; }
     public required string Explanation { get; init; }
     public IReadOnlyList<string> MatchedFields { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> MismatchedFields { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ConflictingProperties { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> MissingFields { get; init; } = Array.Empty<string>();
+
+    public string ScoreDisplay => $"{MatchScore}%";
 
     public string VerdictDisplay => Verdict switch
     {

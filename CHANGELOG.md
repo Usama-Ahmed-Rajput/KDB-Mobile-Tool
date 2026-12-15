@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2-phase3.5] — 2026-12-15
+### Added
+- Extended `FirmwarePackageMetadata` and `FirmwarePackageInspector` with Android version, security patch level, build fingerprint, build number, region, `DetectedImages`, `FieldOrigins` provenance, and duplicate/conflict/incomplete package checks.
+- Extended `FirmwareCompatibilityValidator` with `MatchScore` (`0..100`), region checking, and `ConflictingProperties` handling.
+- Integrated firmware analysis & compatibility into `DiagnosticReportService` JSON/Markdown exports and `BrandWorkspaceView.xaml`.
+- Added unit and DI tests (`Phase3Milestone5Tests`).
+
 ## [1.0.2-phase3.4] — 2026-12-15
 ### Added
 - Added `FirmwareModels`, `IFirmwarePackageInspector`, `FirmwarePackageInspector`, `IFirmwareCompatibilityValidator`, and `FirmwareCompatibilityValidator` for offline, read-only firmware metadata inspection and device compatibility validation.

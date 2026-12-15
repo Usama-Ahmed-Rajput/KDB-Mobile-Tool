@@ -155,6 +155,9 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
             ZipArchiveEntry? androidInfoEntry = null;
             ZipArchiveEntry? payloadPropsEntry = null;
             ZipArchiveEntry? otaMetadataEntry = null;
+            var seenEntries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var detectedImages = new List<string>();
+            var entryCount = archive.Entries.Count;
 
             foreach (var entry in archive.Entries)
             {
@@ -171,6 +174,7 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
                         FilePath = filePath,
                         FileName = fileName,
                         FileSizeBytes = fileSize,
+                        EntryCount = entryCount,
                         IntegrityStatus = "Rejected",
                         IsValidPackage = false,
                         Issues = issues
@@ -178,6 +182,19 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
                 }
 
                 var normalized = entry.FullName.Replace('\\', '/');
+                if (!seenEntries.Add(normalized))
+                {
+                    issues.Add(new FirmwareValidationIssue("DUPLICATE_ENTRY", "Warning",
+                        $"Duplicate archive entry detected: '{normalized}'."));
+                }
+
+                if ((normalized.EndsWith(".img", StringComparison.OrdinalIgnoreCase) ||
+                     normalized.EndsWith("payload.bin", StringComparison.OrdinalIgnoreCase)) &&
+                    detectedImages.Count < 25)
+                {
+                    detectedImages.Add(Path.GetFileName(normalized));
+                }
+
                 if (normalized.EndsWith("android-info.txt", StringComparison.OrdinalIgnoreCase))
                 {
                     androidInfoEntry ??= entry;
@@ -195,25 +212,55 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
             if (androidInfoEntry is not null)
             {
                 var content = await ReadBoundedTextAsync(androidInfoEntry, cancellationToken).ConfigureAwait(false);
-                ParseKeyValueLines(content, props, stripRequirePrefix: true);
+                ParseKeyValueLines(content, props, issues, stripRequirePrefix: true);
 
                 var board = FirstProp(props, "board");
                 var product = FirstProp(props, "product", "device");
                 var bootloader = FirstProp(props, "version-bootloader");
+                var androidVer = FirstProp(props, "version-os", "android-version");
+                var securityPatch = FirstProp(props, "security-patch", "version-security-patch");
+                var region = FirstProp(props, "region", "csc");
+                var fingerprint = FirstProp(props, "fingerprint", "build-fingerprint");
+
+                if (detectedImages.Count == 0)
+                {
+                    issues.Add(new FirmwareValidationIssue("INCOMPLETE_PACKAGE", "Warning",
+                        "Fastboot ZIP contains android-info.txt but no partition image (.img) payloads."));
+                }
+
+                var origins = BuildFieldOrigins(
+                    manufacturer: PropertyOrigin.Unavailable,
+                    model: product != "Unknown" ? PropertyOrigin.Inferred : PropertyOrigin.Unavailable,
+                    codename: product != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    board: board != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    platform: PropertyOrigin.Unavailable,
+                    androidVersion: androidVer != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    securityPatch: securityPatch != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    fingerprint: fingerprint != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    buildNumber: bootloader != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    region: region != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable);
 
                 return new FirmwarePackageMetadata
                 {
                     FilePath = filePath,
                     FileName = fileName,
                     FileSizeBytes = fileSize,
+                    EntryCount = entryCount,
                     Format = FirmwarePackageFormat.AndroidFastbootZip,
                     Board = board,
                     Codename = product,
                     Model = product,
                     BuildVersion = bootloader,
+                    BuildNumber = bootloader,
+                    AndroidVersion = androidVer,
+                    SecurityPatchLevel = securityPatch,
+                    BuildFingerprint = fingerprint,
+                    Region = region,
+                    DetectedImages = detectedImages,
                     IntegrityStatus = "Verified (ZIP Structure)",
                     IsValidPackage = true,
                     Issues = issues,
+                    FieldOrigins = origins,
                     RawProperties = props
                 };
             }
@@ -223,31 +270,62 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
                 if (payloadPropsEntry is not null)
                 {
                     var content = await ReadBoundedTextAsync(payloadPropsEntry, cancellationToken).ConfigureAwait(false);
-                    ParseKeyValueLines(content, props, stripRequirePrefix: false);
+                    ParseKeyValueLines(content, props, issues, stripRequirePrefix: false);
                 }
 
                 if (otaMetadataEntry is not null)
                 {
                     var content = await ReadBoundedTextAsync(otaMetadataEntry, cancellationToken).ConfigureAwait(false);
-                    ParseKeyValueLines(content, props, stripRequirePrefix: false);
+                    ParseKeyValueLines(content, props, issues, stripRequirePrefix: false);
                 }
 
                 var device = FirstProp(props, "pre-device", "device");
+                var fingerprint = FirstProp(props, "post-build");
                 var build = FirstProp(props, "post-build", "post-build-incremental");
+                var securityPatch = FirstProp(props, "post-security-patch-level", "security-patch");
+                var region = FirstProp(props, "ota-region", "region");
+
+                var (fpBrand, fpVer, fpBuildNum) = ParseFingerprintParts(fingerprint);
+                var androidVer = FirstProp(props, "post-sdk-level");
+                if (androidVer == "Unknown" && fpVer != "Unknown")
+                {
+                    androidVer = fpVer;
+                }
+
                 var integrity = props.ContainsKey("FILE_HASH") ? "Verified (OTA Payload Metadata)" : "Verified (ZIP Structure)";
+                var origins = BuildFieldOrigins(
+                    manufacturer: fpBrand != "Unknown" ? PropertyOrigin.Inferred : PropertyOrigin.Unavailable,
+                    model: device != "Unknown" ? PropertyOrigin.Inferred : PropertyOrigin.Unavailable,
+                    codename: device != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    board: PropertyOrigin.Unavailable,
+                    platform: PropertyOrigin.Unavailable,
+                    androidVersion: androidVer != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    securityPatch: securityPatch != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    fingerprint: fingerprint != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable,
+                    buildNumber: fpBuildNum != "Unknown" ? PropertyOrigin.Inferred : PropertyOrigin.Unavailable,
+                    region: region != "Unknown" ? PropertyOrigin.Detected : PropertyOrigin.Unavailable);
 
                 return new FirmwarePackageMetadata
                 {
                     FilePath = filePath,
                     FileName = fileName,
                     FileSizeBytes = fileSize,
+                    EntryCount = entryCount,
                     Format = FirmwarePackageFormat.AndroidOtaZip,
+                    Manufacturer = fpBrand,
                     Codename = device,
                     Model = device,
                     BuildVersion = build,
+                    BuildNumber = fpBuildNum != "Unknown" ? fpBuildNum : build,
+                    AndroidVersion = androidVer,
+                    SecurityPatchLevel = securityPatch,
+                    BuildFingerprint = fingerprint,
+                    Region = region,
+                    DetectedImages = detectedImages,
                     IntegrityStatus = integrity,
                     IsValidPackage = true,
                     Issues = issues,
+                    FieldOrigins = origins,
                     RawProperties = props
                 };
             }
@@ -573,7 +651,11 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
         return sb.ToString();
     }
 
-    private static void ParseKeyValueLines(string content, Dictionary<string, string> props, bool stripRequirePrefix)
+    private static void ParseKeyValueLines(
+        string content,
+        Dictionary<string, string> props,
+        List<FirmwareValidationIssue> issues,
+        bool stripRequirePrefix)
     {
         foreach (var rawLine in content.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
         {
@@ -592,10 +674,72 @@ public sealed class FirmwarePackageInspector : IFirmwarePackageInspector
             var value = line[(eqIndex + 1)..].Trim();
             if (!string.IsNullOrWhiteSpace(key) && !string.IsNullOrWhiteSpace(value))
             {
+                if (props.TryGetValue(key, out var existing) &&
+                    !string.Equals(existing, value, StringComparison.OrdinalIgnoreCase))
+                {
+                    issues.Add(new FirmwareValidationIssue("CONFLICTING_METADATA", "Warning",
+                        $"Conflicting metadata for '{key}': '{existing}' vs '{value}'."));
+                }
+
                 props[key] = value;
             }
         }
     }
+
+    private static (string Brand, string AndroidVersion, string BuildNumber) ParseFingerprintParts(string fingerprint)
+    {
+        // Standard Android fingerprint: brand/product/device:version/buildId/incremental:type/tags
+        if (string.IsNullOrWhiteSpace(fingerprint) || fingerprint == "Unknown")
+        {
+            return ("Unknown", "Unknown", "Unknown");
+        }
+
+        var colonParts = fingerprint.Split(':');
+        var brand = colonParts[0].Split('/').FirstOrDefault() ?? "Unknown";
+        if (string.IsNullOrWhiteSpace(brand)) brand = "Unknown";
+
+        var androidVer = "Unknown";
+        var buildNum = "Unknown";
+        if (colonParts.Length >= 2)
+        {
+            var midParts = colonParts[1].Split('/');
+            if (midParts.Length >= 1 && !string.IsNullOrWhiteSpace(midParts[0]))
+            {
+                androidVer = midParts[0];
+            }
+            if (midParts.Length >= 2 && !string.IsNullOrWhiteSpace(midParts[1]))
+            {
+                buildNum = midParts[1];
+            }
+        }
+
+        return (brand, androidVer, buildNum);
+    }
+
+    private static IReadOnlyDictionary<string, PropertyOrigin> BuildFieldOrigins(
+        PropertyOrigin manufacturer,
+        PropertyOrigin model,
+        PropertyOrigin codename,
+        PropertyOrigin board,
+        PropertyOrigin platform,
+        PropertyOrigin androidVersion,
+        PropertyOrigin securityPatch,
+        PropertyOrigin fingerprint,
+        PropertyOrigin buildNumber,
+        PropertyOrigin region) =>
+        new Dictionary<string, PropertyOrigin>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["Manufacturer"] = manufacturer,
+            ["Model"] = model,
+            ["Codename"] = codename,
+            ["Board"] = board,
+            ["Platform"] = platform,
+            ["AndroidVersion"] = androidVersion,
+            ["SecurityPatchLevel"] = securityPatch,
+            ["BuildFingerprint"] = fingerprint,
+            ["BuildNumber"] = buildNumber,
+            ["Region"] = region
+        };
 
     private static bool IsUnsafeArchivePath(string entryPath)
     {
